@@ -10,14 +10,38 @@ Requirements: Node.js 20+, VS Code 1.146+.
 
 ```bash
 npm install
-npm run compile
+npm run build
 ```
 
 Press **F5** in VS Code to open an Extension Development Host with Task Mapper loaded. Open **View → Output** and pick **Task Mapper** from the dropdown to see the activation log.
 
-| Script | What it does |
-| --- | --- |
-| `npm run compile` | Type-check, lint and bundle to `dist/` |
-| `npm run watch` | Rebuild on change (used by F5) |
-| `npm run lint` | ESLint over `src/` |
-| `npm test` | Run extension tests in a VS Code instance |
+| Script                 | What it does                                     |
+| ---------------------- | ------------------------------------------------ |
+| `npm run build`        | Type-check, lint and bundle to `dist/`           |
+| `npm run watch`        | Rebuild on change (used by F5)                   |
+| `npm run lint`         | ESLint over the project (`lint:fix` to auto-fix) |
+| `npm run format`       | Format everything with Prettier                  |
+| `npm run format:check` | Check formatting without changing files          |
+| `npm test`             | Run extension tests in a VS Code test instance   |
+
+Install the recommended VS Code extensions (ESLint, Prettier) when prompted: files are then formatted and lint-fixed on save.
+
+## Project structure
+
+```
+src/
+  extension.ts   Entry point: activates the extension and wires modules together
+  commands/      Command palette handlers
+  parser/        CSV / Excel task import
+  indexer/       Workspace scan and symbol extraction (CodeIndex)
+  mapper/        AI mapping of tasks to files, symbols and line ranges
+  models/        Shared data types (no vscode imports)
+  store/         Tasks, mappings, status and progress, persisted to extension storage
+  ai/            LLM provider interface and progress tracker
+  views/         Sidebar tree, task modal, editor navigation, diff viewer
+  watcher/       File change handling, stale detection, re-indexing
+  mcp/           Optional localhost MCP server for AI agents
+  test/          Extension tests
+```
+
+Each folder has an `index.ts` describing its job. Import from the folder (`./parser`) rather than reaching into its files.
