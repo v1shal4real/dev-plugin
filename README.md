@@ -2,7 +2,7 @@
 
 A VS Code extension that maps tasks from a spreadsheet to the files, symbols and line ranges they touch, so developers can jump straight to the right code.
 
-> Status: **M0 — Scaffold.** The extension activates and logs to the Output panel. Features land in later milestones.
+> Status: **M0 — Scaffold.** The extension activates, logs to the Output panel and adds an (empty) Task Mapper sidebar. Features land in later milestones.
 
 ## Development
 
@@ -31,6 +31,7 @@ Install the recommended VS Code extensions (ESLint, Prettier) when prompted: fil
 ```
 src/
   extension.ts   Entry point: activates the extension and wires modules together
+  constants.ts   IDs shared with package.json (views, containers)
   commands/      Command palette handlers
   parser/        CSV / Excel task import
   indexer/       Workspace scan and symbol extraction (CodeIndex)
