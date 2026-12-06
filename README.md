@@ -26,12 +26,19 @@ Press **F5** in VS Code to open an Extension Development Host with Task Mapper l
 
 Install the recommended VS Code extensions (ESLint, Prettier) when prompted: files are then formatted and lint-fixed on save.
 
+## Settings
+
+| Setting           | Values                | Default     | What it does                                                               |
+| ----------------- | --------------------- | ----------- | -------------------------------------------------------------------------- |
+| `taskMapper.role` | `developer`, `leader` | `developer` | Only a leader can run **Task Mapper: Create Board**. Set in User settings. |
+
 ## Project structure
 
 ```
 src/
   extension.ts   Entry point: activates the extension and wires modules together
-  constants.ts   IDs shared with package.json (views, containers)
+  constants.ts   IDs shared with package.json (views, commands, settings)
+  settings/      Typed access to taskMapper.* settings (role)
   commands/      Command palette handlers
   parser/        CSV / Excel task import
   indexer/       Workspace scan and symbol extraction (CodeIndex)
