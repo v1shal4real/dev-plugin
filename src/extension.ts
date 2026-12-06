@@ -8,13 +8,13 @@ let log: vscode.LogOutputChannel | undefined;
  * parser, indexer, mapper, store, views and MCP server in here.
  */
 export function activate(context: vscode.ExtensionContext): void {
-	log = vscode.window.createOutputChannel('Task Mapper', { log: true });
-	context.subscriptions.push(log);
+  log = vscode.window.createOutputChannel('Task Mapper', { log: true });
+  context.subscriptions.push(log);
 
-	const version = context.extension.packageJSON.version as string;
-	log.info(`Task Mapper v${version} activated (VS Code ${vscode.version}).`);
+  const version = context.extension.packageJSON.version as string;
+  log.info(`Task Mapper v${version} activated (VS Code ${vscode.version}).`);
 }
 
 export function deactivate(): void {
-	log?.info('Task Mapper deactivated.');
+  log?.info('Task Mapper deactivated.');
 }
