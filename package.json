@@ -24,7 +24,33 @@
     "onStartupFinished"
   ],
   "main": "./dist/extension.js",
-  "contributes": {},
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "taskMapper",
+          "title": "Task Mapper",
+          "icon": "resources/icons/task-mapper.svg"
+        }
+      ]
+    },
+    "views": {
+      "taskMapper": [
+        {
+          "id": "taskMapper.tasks",
+          "name": "Tasks",
+          "icon": "resources/icons/task-mapper.svg",
+          "contextualTitle": "Task Mapper"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "taskMapper.tasks",
+        "contents": "No tasks yet.\nImport a task file to create a work board and see your tasks here."
+      }
+    ]
+  },
   "scripts": {
     "vscode:prepublish": "npm run package",
     "build": "npm run check-types && npm run lint && node esbuild.js",
