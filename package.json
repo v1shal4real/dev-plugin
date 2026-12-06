@@ -25,6 +25,40 @@
   ],
   "main": "./dist/extension.js",
   "contributes": {
+    "configuration": {
+      "title": "Task Mapper",
+      "properties": {
+        "taskMapper.role": {
+          "type": "string",
+          "enum": [
+            "developer",
+            "leader"
+          ],
+          "default": "developer",
+          "scope": "application",
+          "enumDescriptions": [
+            "Browse tasks, code and assign work.",
+            "Everything a developer can do, plus create work boards by importing a task file."
+          ],
+          "markdownDescription": "Your role in Task Mapper. Only a **leader** can create a work board."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "taskMapper.createBoard",
+        "title": "Create Board",
+        "category": "Task Mapper"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "taskMapper.createBoard",
+          "when": "config.taskMapper.role == leader"
+        }
+      ]
+    },
     "viewsContainers": {
       "activitybar": [
         {
