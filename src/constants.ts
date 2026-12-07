@@ -9,7 +9,12 @@ export const VIEW_IDS = {
 } as const;
 
 export const COMMAND_IDS = {
+  importTasks: 'taskMapper.importTasks',
   createBoard: 'taskMapper.createBoard',
+  mapTasks: 'taskMapper.mapTasks',
+  reindex: 'taskMapper.reindex',
+  openTarget: 'taskMapper.openTarget',
+  viewSuggestion: 'taskMapper.viewSuggestion',
 } as const;
 
 export type CommandId = (typeof COMMAND_IDS)[keyof typeof COMMAND_IDS];

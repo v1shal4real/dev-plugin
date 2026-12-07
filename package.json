@@ -46,8 +46,33 @@
     },
     "commands": [
       {
+        "command": "taskMapper.importTasks",
+        "title": "Import Tasks",
+        "category": "Task Mapper"
+      },
+      {
         "command": "taskMapper.createBoard",
         "title": "Create Board",
+        "category": "Task Mapper"
+      },
+      {
+        "command": "taskMapper.mapTasks",
+        "title": "Map Tasks to Code",
+        "category": "Task Mapper"
+      },
+      {
+        "command": "taskMapper.reindex",
+        "title": "Re-index Workspace",
+        "category": "Task Mapper"
+      },
+      {
+        "command": "taskMapper.openTarget",
+        "title": "Open Target",
+        "category": "Task Mapper"
+      },
+      {
+        "command": "taskMapper.viewSuggestion",
+        "title": "View Suggestion",
         "category": "Task Mapper"
       }
     ],

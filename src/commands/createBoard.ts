@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { isLeader, openRoleSetting } from '../settings';
+import { showComingSoon } from './comingSoon';
 
 const OPEN_SETTINGS = 'Open Settings';
 
@@ -21,6 +22,5 @@ export async function createBoard(): Promise<void> {
     return;
   }
 
-  // Board creation (import + parse) arrives in a later milestone.
-  void vscode.window.showInformationMessage('Task Mapper: Create Board is coming soon.');
+  showComingSoon('Create Board');
 }

@@ -6,3 +6,4 @@
 - DEV-6: Module folder structure; stricter tsconfig; ESLint (typescript-eslint recommended) + Prettier; `build`, `format` and `lint:fix` scripts.
 - DEV-3: Task Mapper icon in the Activity Bar opening an empty "Tasks" sidebar (`TaskTreeProvider`).
 - DEV-4: `taskMapper.role` setting (developer | leader, default developer). "Task Mapper: Create Board" is leader-only (hidden from the palette for developers, guarded in code).
+- DEV-5: Placeholder commands in the palette under "Task Mapper": Import Tasks, Create Board, Map Tasks to Code, Re-index Workspace, Open Target, View Suggestion. Each shows a "coming soon" notification.
