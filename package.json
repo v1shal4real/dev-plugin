@@ -132,6 +132,7 @@
     "@eslint/js": "^10.0.1",
     "@types/mocha": "^10.0.10",
     "@types/node": "24.x",
+    "@types/papaparse": "^5.5.2",
     "@types/vscode": "^1.146.0",
     "@vscode/test-cli": "^0.0.15",
     "@vscode/test-electron": "^3.0.0",
@@ -147,5 +148,8 @@
   "overrides": {
     "diff": "^8.0.4",
     "serialize-javascript": "^7.0.6"
+  },
+  "dependencies": {
+    "papaparse": "^5.7.1"
   }
 }

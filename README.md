@@ -28,16 +28,30 @@ Install the recommended VS Code extensions (ESLint, Prettier) when prompted: fil
 
 ## Commands
 
-Open the Command Palette (Cmd/Ctrl+Shift+P) and type **Task Mapper**. All commands are placeholders for now and show a "coming soon" notification.
+Open the Command Palette (Cmd/Ctrl+Shift+P) and type **Task Mapper**. Commands marked _placeholder_ show a "coming soon" notification for now.
 
-| Command            | Who         | Will do                                             |
-| ------------------ | ----------- | --------------------------------------------------- |
-| Import Tasks       | Everyone    | Import a CSV or Excel task file                     |
-| Create Board       | Leader only | Create a work board from a task file                |
-| Map Tasks to Code  | Everyone    | Find the files, symbols and lines each task touches |
-| Re-index Workspace | Everyone    | Rebuild the index of files and symbols              |
-| Open Target        | Everyone    | Open a task's target file at the right line         |
-| View Suggestion    | Everyone    | Show the AI-suggested fix in a side-by-side diff    |
+| Command            | Who         | Will do                                                                                                                  |
+| ------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Import Tasks       | Everyone    | Read a CSV task file and report how many tasks were found and which rows were skipped (saving comes with the task store) |
+| Create Board       | Leader only | Create a work board from a task file (placeholder)                                                                       |
+| Map Tasks to Code  | Everyone    | Find the files, symbols and lines each task touches (placeholder)                                                        |
+| Re-index Workspace | Everyone    | Rebuild the index of files and symbols (placeholder)                                                                     |
+| Open Target        | Everyone    | Open a task's target file at the right line (placeholder)                                                                |
+| View Suggestion    | Everyone    | Show the AI-suggested fix in a side-by-side diff (placeholder)                                                           |
+
+## Task files
+
+Only a **title** column is required. Columns are matched by name, ignoring case and punctuation:
+
+| Field               | Recognised headers (examples)                         |
+| ------------------- | ----------------------------------------------------- |
+| Title (required)    | Title, Task, Summary, Name, Story                     |
+| ID                  | ID, Key, Task ID, Issue key, Ticket                   |
+| Expected outcome    | Expected outcome, Outcome, Expected result, Goal      |
+| Acceptance criteria | Acceptance criteria, AC, Criteria, Definition of done |
+| Notes               | Notes, Comments, Description, Details                 |
+
+CSV files can use commas, semicolons, tabs or pipes, and quoted cells may contain line breaks. Blank rows are ignored; rows without a title are skipped and listed in the import summary.
 
 ## Settings
 
@@ -51,6 +65,7 @@ Open the Command Palette (Cmd/Ctrl+Shift+P) and type **Task Mapper**. All comman
 src/
   extension.ts   Entry point: activates the extension and wires modules together
   constants.ts   IDs shared with package.json (views, commands, settings)
+  logger.ts      The "Task Mapper" Output channel
   settings/      Typed access to taskMapper.* settings (role)
   commands/      Command palette handlers
   parser/        CSV / Excel task import
@@ -63,6 +78,8 @@ src/
   watcher/       File change handling, stale detection, re-indexing
   mcp/           Optional localhost MCP server for AI agents
   test/          Extension tests
+sample/
+  tasks.csv      20 example tasks for trying Import Tasks
 ```
 
 Each folder has an `index.ts` describing its job. Import from the folder (`./parser`) rather than reaching into its files.

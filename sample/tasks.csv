@@ -1,0 +1,22 @@
+ID,Title,Expected outcome,Acceptance criteria,Notes
+TM-1,Add rate limiting to the login endpoint,"At most 5 failed attempts per IP per 15 minutes; 429 returned after that","Returns 429 after 5 failed attempts from the same IP within 15 min; counter resets after window",Use the existing Redis client
+TM-2,Show last-login time on the profile page,"Profile shows ""Last login: <date>""",Profile page renders last-login timestamp; updates on each login,Date is already stored in the users table
+TM-3,Fix CSV export dropping accented names,Exported file opens correctly in Excel,"Accented characters (é, ñ, ü) survive round-trip export and import",Reported by the finance team
+TM-4,Add password strength meter to sign-up form,Users see weak / fair / strong as they type,Meter updates on every keystroke; strong requires 12+ chars with mixed case and a number,
+TM-5,Paginate the orders list,Orders page loads 50 at a time,"Next/previous buttons work; page size is 50; total count is shown",Current page loads all 8k orders at once
+TM-6,Send a welcome email after sign-up,New users get a welcome email within a minute,"Email sent once per user; contains first name; unsubscribe link present",Use the existing mail queue
+TM-7,Add dark mode toggle to settings,"Theme switches instantly, choice is remembered",Toggle persists across reloads; respects OS preference on first visit,
+TM-8,Validate phone numbers on the contact form,Invalid numbers show an inline error,"Accepts E.164 format; rejects letters; error clears when fixed",
+TM-9,Cache product search results,Repeat searches return in under 100 ms,"Results cached for 5 minutes; cache cleared when a product changes",Redis is already available
+TM-10,Log failed payment webhooks,Every failed webhook is recorded with its payload,"Failures written to payment_errors table; includes provider, status and timestamp",Needed for the monthly audit
+TM-11,Allow users to delete their account,"Account and personal data are removed, with a confirmation step","Requires password re-entry; data deleted within 30 days; confirmation email sent","GDPR request from legal.
+Coordinate with the data team before release."
+TM-12,Add CSV import for products,Admins can bulk-upload products,"Rows with errors are listed; valid rows are saved",Reuse the column-mapping UI if possible
+TM-13,Show an empty state on the dashboard,New users see a helpful message instead of blank charts,Empty state shows when there is no data; links to the setup guide,
+TM-14,Retry failed image uploads,Uploads retry automatically on network errors,"Up to 3 retries with backoff; user sees progress; final failure shows an error",
+TM-15,Add audit trail for role changes,Admins can see who changed a user's role and when,"Every change records actor, old role, new role and timestamp",
+TM-16,Speed up the reports page,Reports page loads in under 2 seconds,"P95 load time under 2s on the staging dataset",Slow query is in reports/summary.ts
+TM-17,Translate checkout into Spanish,Spanish speakers can complete checkout,"All checkout strings translated; currency formatted for es-ES",Strings live in i18n/en.json
+TM-18,Add two-factor authentication,Users can enable 2FA with an authenticator app,"QR code setup; 6-digit codes accepted; backup codes generated",
+TM-19,Fix timezone bug in scheduled reports,Reports arrive at the user's local time,"Scheduled time respects the user's timezone, including daylight saving",Reported by customers in Sydney
+TM-20,Archive old notifications,Notifications older than 90 days are archived,"Nightly job moves old notifications; archived items are hidden from the bell icon",

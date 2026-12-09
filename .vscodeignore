@@ -14,3 +14,4 @@ esbuild.js
 .prettierrc.json
 .prettierignore
 .editorconfig
+sample/**

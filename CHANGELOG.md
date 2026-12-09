@@ -7,3 +7,4 @@
 - DEV-3: Task Mapper icon in the Activity Bar opening an empty "Tasks" sidebar (`TaskTreeProvider`).
 - DEV-4: `taskMapper.role` setting (developer | leader, default developer). "Task Mapper: Create Board" is leader-only (hidden from the palette for developers, guarded in code).
 - DEV-5: Placeholder commands in the palette under "Task Mapper": Import Tasks, Create Board, Map Tasks to Code, Re-index Workspace, Open Target, View Suggestion. Each shows a "coming soon" notification.
+- DEV-8: CSV task parser (papaparse) with column auto-detection, delimiter detection and skipped-row reporting. "Import Tasks" now reads a CSV and shows an import summary. Sample file at `sample/tasks.csv`.
