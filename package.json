@@ -150,6 +150,7 @@
     "serialize-javascript": "^7.0.6"
   },
   "dependencies": {
-    "papaparse": "^5.7.1"
+    "papaparse": "^5.7.1",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }
 }
