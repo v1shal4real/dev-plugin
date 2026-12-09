@@ -45,7 +45,14 @@ suite('Commands', () => {
     }
   });
 
-  for (const id of allIds) {
+  test('Import Tasks imports a given file without opening the picker', async () => {
+    const sample = vscode.Uri.joinPath(extension().extensionUri, 'sample', 'tasks.csv');
+    await vscode.commands.executeCommand(COMMAND_IDS.importTasks, sample);
+  });
+
+  // Commands that are still placeholders: they just show a "coming soon" notification.
+  const placeholders = allIds.filter((id) => id !== COMMAND_IDS.importTasks);
+  for (const id of placeholders) {
     test(`${id} runs`, async () => {
       await vscode.commands.executeCommand(id);
     });
