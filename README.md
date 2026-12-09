@@ -30,14 +30,14 @@ Install the recommended VS Code extensions (ESLint, Prettier) when prompted: fil
 
 Open the Command Palette (Cmd/Ctrl+Shift+P) and type **Task Mapper**. Commands marked _placeholder_ show a "coming soon" notification for now.
 
-| Command            | Who         | Will do                                                                                                                  |
-| ------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Import Tasks       | Everyone    | Read a CSV task file and report how many tasks were found and which rows were skipped (saving comes with the task store) |
-| Create Board       | Leader only | Create a work board from a task file (placeholder)                                                                       |
-| Map Tasks to Code  | Everyone    | Find the files, symbols and lines each task touches (placeholder)                                                        |
-| Re-index Workspace | Everyone    | Rebuild the index of files and symbols (placeholder)                                                                     |
-| Open Target        | Everyone    | Open a task's target file at the right line (placeholder)                                                                |
-| View Suggestion    | Everyone    | Show the AI-suggested fix in a side-by-side diff (placeholder)                                                           |
+| Command            | Who         | Will do                                                                                                                           |
+| ------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Import Tasks       | Everyone    | Read a CSV or Excel task file and report how many tasks were found and which rows were skipped (saving comes with the task store) |
+| Create Board       | Leader only | Create a work board from a task file (placeholder)                                                                                |
+| Map Tasks to Code  | Everyone    | Find the files, symbols and lines each task touches (placeholder)                                                                 |
+| Re-index Workspace | Everyone    | Rebuild the index of files and symbols (placeholder)                                                                              |
+| Open Target        | Everyone    | Open a task's target file at the right line (placeholder)                                                                         |
+| View Suggestion    | Everyone    | Show the AI-suggested fix in a side-by-side diff (placeholder)                                                                    |
 
 ## Task files
 
@@ -51,7 +51,11 @@ Only a **title** column is required. Columns are matched by name, ignoring case 
 | Acceptance criteria | Acceptance criteria, AC, Criteria, Definition of done |
 | Notes               | Notes, Comments, Description, Details                 |
 
-CSV files can use commas, semicolons, tabs or pipes, and quoted cells may contain line breaks. Blank rows are ignored; rows without a title are skipped and listed in the import summary.
+Supported files: **CSV** (`.csv`) and **Excel** (`.xlsx`, `.xls`).
+
+- CSV files can use commas, semicolons, tabs or pipes, and quoted cells may contain line breaks.
+- In Excel, numbers and dates are read as they appear in the sheet. Hidden and empty sheets are ignored; if more than one sheet has data, Import Tasks asks which one to use. The table does not have to start at cell A1.
+- Blank rows are ignored; rows without a title are skipped and listed in the import summary by their row number in the file.
 
 ## Settings
 
@@ -80,6 +84,7 @@ src/
   test/          Extension tests
 sample/
   tasks.csv      20 example tasks for trying Import Tasks
+  tasks.xlsx     The same tasks in a two-sheet workbook (shows the sheet picker)
 ```
 
 Each folder has an `index.ts` describing its job. Import from the folder (`./parser`) rather than reaching into its files.

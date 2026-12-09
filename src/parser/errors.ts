@@ -1,4 +1,5 @@
-export type TaskImportErrorCode = 'EMPTY_FILE' | 'NO_TITLE_COLUMN' | 'UNSUPPORTED_FILE';
+export type TaskImportErrorCode =
+  'EMPTY_FILE' | 'NO_TITLE_COLUMN' | 'SHEET_NOT_FOUND' | 'UNREADABLE_FILE' | 'UNSUPPORTED_FILE';
 
 /** A problem with the file as a whole, as opposed to a single bad row. */
 export class TaskImportError extends Error {

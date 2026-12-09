@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { getLogger } from '../logger';
-import { SUPPORTED_EXTENSIONS, TaskImportError, parseTaskFile, summarizeImport } from '../parser';
+import { SUPPORTED_EXTENSIONS, TaskImportError, openTaskFile, summarizeImport } from '../parser';
 
 const SHOW_DETAILS = 'Show Details';
 
@@ -15,6 +15,13 @@ async function pickTaskFile(): Promise<vscode.Uri | undefined> {
     filters: { 'Task files': [...SUPPORTED_EXTENSIONS] },
   });
   return picked?.[0];
+}
+
+function pickSheet(sheets: readonly string[], fileName: string): Thenable<string | undefined> {
+  return vscode.window.showQuickPick(sheets, {
+    title: `Import Tasks from ${fileName}`,
+    placeHolder: 'This workbook has several sheets. Which one holds the tasks?',
+  });
 }
 
 /**
@@ -33,8 +40,19 @@ export async function importTasks(file?: vscode.Uri): Promise<void> {
 
   try {
     const bytes = await vscode.workspace.fs.readFile(uri);
-    const result = parseTaskFile(fileName, bytes);
-    const summary = summarizeImport(fileName, result);
+    const taskFile = openTaskFile(fileName, bytes);
+
+    let sheet: string | undefined;
+    if (taskFile.sheets.length > 1) {
+      sheet = await pickSheet(taskFile.sheets, fileName);
+      if (!sheet) {
+        return;
+      }
+    }
+
+    const result = taskFile.parse({ sheet });
+    const source = sheet ? `${fileName} (${sheet})` : fileName;
+    const summary = summarizeImport(source, result);
 
     log.info(summary.message);
     for (const line of summary.details) {
