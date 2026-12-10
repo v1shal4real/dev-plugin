@@ -34,7 +34,7 @@ Open the Command Palette (Cmd/Ctrl+Shift+P) and type **Task Mapper**. Commands m
 | ------------------ | ----------- | -------------------------------------------------------------------------------------------------------------- |
 | Import Tasks       | Everyone    | Read a CSV or Excel task file into the active work board and report what was saved and which rows were skipped |
 | Create Board       | Leader only | Create a named work board (e.g. "Sprint 12"), make it active, then pick a task file to import into it          |
-| Switch Board       | Everyone    | Choose the active work board: the one imports go into and the sidebar will show                                |
+| Switch Board       | Everyone    | Choose the active work board: the one imports go into and the sidebar shows                                    |
 | Map Tasks to Code  | Everyone    | Find the files, symbols and lines each task touches (placeholder)                                              |
 | Re-index Workspace | Everyone    | Rebuild the index of files and symbols (placeholder)                                                           |
 | Open Target        | Everyone    | Open a task's target file at the right line (placeholder)                                                      |
@@ -66,6 +66,12 @@ Tasks live on work boards, saved per workspace so they survive reloads. One boar
 - A task's ID comes from the file's ID column, or else from its title, so re-importing the same file into the same board updates the existing tasks instead of duplicating them. Their status and progress are kept.
 - Tasks on the board that are missing from a re-imported file are kept, not deleted.
 - Acceptance criteria are stored as a list: one per line in the cell, or separated by semicolons.
+
+## Sidebar
+
+The **Tasks** view in the Task Mapper sidebar shows the active board, with its name beside the view title. Tasks are grouped under status headers (Not Mapped, Mapped, Done and so on) in workflow order, each with its task count; statuses with no tasks are left out. Each task shows its title, a status icon and label, and its row in the source file. Hover a task for its ID, expected outcome and number of acceptance criteria.
+
+Newly imported tasks are all **Not Mapped**. The view updates as soon as you import, switch boards or a task changes. With no board, or an empty one, it shows an **Import Tasks** button.
 
 ## Settings
 
