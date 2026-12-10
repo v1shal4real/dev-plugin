@@ -9,6 +9,15 @@ export const TASK_FIELDS = [
 
 export type TaskField = (typeof TASK_FIELDS)[number];
 
+/** How each field is named to the user. */
+export const FIELD_LABELS: Record<TaskField, string> = {
+  sourceId: 'ID',
+  title: 'Title',
+  expectedOutcome: 'Expected outcome',
+  acceptanceCriteria: 'Acceptance criteria',
+  notes: 'Notes',
+};
+
 /** Which column (0-based index) holds each field. */
 export type ColumnMapping = Partial<Record<TaskField, number>>;
 
@@ -22,6 +31,15 @@ export interface ParsedTask {
   expectedOutcome?: string;
   acceptanceCriteria?: string;
   notes?: string;
+}
+
+/** A file's header row, with enough context for the user to map its columns by hand. */
+export interface HeaderRow {
+  headers: string[];
+  /** The first data row under the headers (empty if there is none), to show example values. */
+  sample: string[];
+  /** The columns auto-detection did find. */
+  detected: ColumnMapping;
 }
 
 export interface SkippedRow {

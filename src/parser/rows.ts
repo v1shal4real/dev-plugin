@@ -36,10 +36,11 @@ export function rowsToTasks(
   const headers = rows[headerIndex].map(cellText);
   const columns = options.columns ?? detectColumns(headers);
   if (columns.title === undefined) {
+    const sampleRow = rows.slice(headerIndex + 1).find((row) => !isBlank(row)) ?? [];
     throw new TaskImportError(
       'NO_TITLE_COLUMN',
       `Could not find a title column. Columns found: ${headers.filter(Boolean).join(', ')}.`,
-      headers,
+      { headers, sample: headers.map((_, i) => cellText(sampleRow[i])), detected: columns },
     );
   }
 

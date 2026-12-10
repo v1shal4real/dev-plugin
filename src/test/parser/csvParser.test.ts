@@ -107,13 +107,19 @@ suite('Parser: CSV', () => {
     assert.match(result.skipped[0].reason, /^Could not read row/);
   });
 
-  test('throws NO_TITLE_COLUMN with the headers when no title column exists', () => {
+  test('throws NO_TITLE_COLUMN with the header row when no title column exists', () => {
     assert.throws(
-      () => parseCsv('Owner,Priority\nme,high\n'),
-      (error: unknown) =>
-        error instanceof TaskImportError &&
-        error.code === 'NO_TITLE_COLUMN' &&
-        error.headers.join() === 'Owner,Priority',
+      () => parseCsv('Owner,Priority,Notes\n\n me ,high\nyou,low,x\n'),
+      (error: unknown) => {
+        assert.ok(error instanceof TaskImportError);
+        assert.strictEqual(error.code, 'NO_TITLE_COLUMN');
+        assert.deepStrictEqual(error.headerRow, {
+          headers: ['Owner', 'Priority', 'Notes'],
+          sample: ['me', 'high', ''],
+          detected: { notes: 2 },
+        });
+        return true;
+      },
     );
   });
 

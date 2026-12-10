@@ -55,6 +55,7 @@ Supported files: **CSV** (`.csv`) and **Excel** (`.xlsx`, `.xls`).
 
 - CSV files can use commas, semicolons, tabs or pipes, and quoted cells may contain line breaks.
 - In Excel, numbers and dates are read as they appear in the sheet. Hidden and empty sheets are ignored; if more than one sheet has data, Import Tasks asks which one to use. The table does not have to start at cell A1.
+- If no title column is found, Import Tasks asks you to map the columns by hand: pick the title column (each choice shows its column letter and an example value), then check or change the other fields and choose **Import**. Columns that were recognised are filled in already.
 - Blank rows are ignored; rows without a title are skipped and listed in the import summary by their row number in the file.
 
 ## Settings
@@ -85,6 +86,7 @@ src/
 sample/
   tasks.csv      20 example tasks for trying Import Tasks
   tasks.xlsx     The same tasks in a two-sheet workbook (shows the sheet picker)
+  tasks-custom-headers.csv  5 tasks with unusual headers (shows the column picker)
 ```
 
 Each folder has an `index.ts` describing its job. Import from the folder (`./parser`) rather than reaching into its files.
