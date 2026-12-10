@@ -1,0 +1,228 @@
+import ignore from 'ignore';
+import type { Ignore } from 'ignore';
+import * as vscode from 'vscode';
+import type { IndexSettings } from '../settings';
+import { fileExclusion, folderExclusion, looksBinary } from './excludes';
+import type { SkipReason } from './excludes';
+
+/** A file the indexer should look at. */
+export interface WalkedFile {
+  uri: vscode.Uri;
+  /**
+   * Path with forward slashes, relative to its workspace folder. In a
+   * multi-root workspace it starts with the folder's name, e.g. `api/src/app.ts`.
+   */
+  path: string;
+  /** Size in bytes. */
+  size: number;
+}
+
+export interface WalkResult {
+  /** Files to index, in path order. */
+  files: WalkedFile[];
+  /** How many files and folders were left out, by reason. A skipped folder counts once. */
+  skipped: Record<SkipReason, number>;
+  /** True if the walk stopped at `maxFiles` before seeing every file. */
+  truncated: boolean;
+  /** True if the walk was cancelled; `files` holds what was found until then. */
+  cancelled: boolean;
+}
+
+/** `.gitignore` rules from one folder; their patterns are relative to `base`. */
+interface IgnoreRules {
+  base: string;
+  rules: Ignore;
+}
+
+class StopWalk extends Error {}
+
+const posixJoin = (base: string, name: string) => (base ? `${base}/${name}` : name);
+
+async function readText(uri: vscode.Uri): Promise<string | undefined> {
+  try {
+    return new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * True if the `.gitignore` files in force ignore `path`. Later (deeper) files win,
+ * so a `!pattern` in a subfolder can re-include what a parent ignored, as in git.
+ */
+function gitIgnored(stack: readonly IgnoreRules[], path: string, isFolder: boolean): boolean {
+  let ignored = false;
+  for (const { base, rules } of stack) {
+    const relative = base ? path.slice(base.length + 1) : path;
+    const result = rules.test(isFolder ? `${relative}/` : relative);
+    if (result.ignored) {
+      ignored = true;
+    } else if (result.unignored) {
+      ignored = false;
+    }
+  }
+  return ignored;
+}
+
+/**
+ * Lists the files in the workspace worth indexing (spec: UC2 step 1). Honours every
+ * `.gitignore` (and `.git/info/exclude`), the built-in excludes, the user's extra
+ * excludes, the file size limit and `maxFiles`. Secret files are always left out.
+ * Symlinks are not followed. Reads through `vscode.workspace.fs`, so remote
+ * workspaces work too.
+ */
+export async function walkWorkspace(
+  folders: readonly vscode.WorkspaceFolder[],
+  settings: IndexSettings,
+  token?: vscode.CancellationToken,
+): Promise<WalkResult> {
+  const result: WalkResult = {
+    files: [],
+    skipped: { gitignore: 0, excluded: 0, secret: 0, binary: 0, tooLarge: 0, symlink: 0 },
+    truncated: false,
+    cancelled: false,
+  };
+  const userExcludes = ignore().add(settings.exclude);
+  const prefix = folders.length > 1;
+
+  // Patterns in the exclude setting are relative to each workspace folder.
+  let rootPrefixLength = 0;
+  const userExcluded = (path: string, isFolder: boolean) => {
+    const relative = path.slice(rootPrefixLength);
+    return userExcludes.ignores(isFolder ? `${relative}/` : relative);
+  };
+
+  const skip = (reason: SkipReason) => {
+    result.skipped[reason]++;
+  };
+
+  const checkCancelled = () => {
+    if (token?.isCancellationRequested) {
+      result.cancelled = true;
+      throw new StopWalk();
+    }
+  };
+
+  async function walkFolder(dir: vscode.Uri, path: string, stack: IgnoreRules[]): Promise<void> {
+    checkCancelled();
+    let entries: [string, vscode.FileType][];
+    try {
+      entries = await vscode.workspace.fs.readDirectory(dir);
+    } catch {
+      return; // Unreadable folder: nothing to index there.
+    }
+    entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+
+    if (entries.some(([name, type]) => name === '.gitignore' && type === vscode.FileType.File)) {
+      const text = await readText(vscode.Uri.joinPath(dir, '.gitignore'));
+      if (text) {
+        stack = [...stack, { base: path, rules: ignore().add(text) }];
+      }
+    }
+
+    for (const [name, type] of entries) {
+      checkCancelled();
+      const uri = vscode.Uri.joinPath(dir, name);
+      const entryPath = posixJoin(path, name);
+
+      if (type & vscode.FileType.SymbolicLink) {
+        skip('symlink');
+      } else if (type === vscode.FileType.Directory) {
+        const reason =
+          folderExclusion(name) ??
+          (userExcluded(entryPath, true) ? 'excluded' : undefined) ??
+          (gitIgnored(stack, entryPath, true) ? 'gitignore' : undefined);
+        if (reason) {
+          skip(reason);
+        } else {
+          await walkFolder(uri, entryPath, stack);
+        }
+      } else if (type === vscode.FileType.File) {
+        await visitFile(uri, name, entryPath, stack);
+      }
+    }
+  }
+
+  async function visitFile(
+    uri: vscode.Uri,
+    name: string,
+    path: string,
+    stack: readonly IgnoreRules[],
+  ): Promise<void> {
+    const reason =
+      fileExclusion(name) ??
+      (userExcluded(path, false) ? 'excluded' : undefined) ??
+      (gitIgnored(stack, path, false) ? 'gitignore' : undefined);
+    if (reason) {
+      skip(reason);
+      return;
+    }
+
+    const { size } = await vscode.workspace.fs.stat(uri);
+    if (size > settings.maxFileSizeBytes) {
+      skip('tooLarge');
+      return;
+    }
+    if (size > 0 && looksBinary(await vscode.workspace.fs.readFile(uri))) {
+      skip('binary');
+      return;
+    }
+
+    if (result.files.length >= settings.maxFiles) {
+      result.truncated = true;
+      throw new StopWalk();
+    }
+    result.files.push({ uri, path, size });
+  }
+
+  try {
+    for (const folder of folders) {
+      const root = prefix ? folder.name : '';
+      rootPrefixLength = root ? root.length + 1 : 0;
+      const stack: IgnoreRules[] = [];
+      const exclude = await readText(vscode.Uri.joinPath(folder.uri, '.git', 'info', 'exclude'));
+      if (exclude) {
+        stack.push({ base: root, rules: ignore().add(exclude) });
+      }
+      await walkFolder(folder.uri, root, stack);
+    }
+  } catch (error) {
+    if (!(error instanceof StopWalk)) {
+      throw error;
+    }
+  }
+  return result;
+}
+
+const REASON_LABELS: Record<SkipReason, [one: string, many: string]> = {
+  gitignore: ['in .gitignore', 'in .gitignore'],
+  excluded: ['excluded', 'excluded'],
+  secret: ['secret file', 'secret files'],
+  binary: ['binary', 'binary'],
+  tooLarge: ['too large', 'too large'],
+  symlink: ['symlink', 'symlinks'],
+};
+
+/** One line for a walk, e.g. "Found 42 files to index. Skipped 9: 6 in .gitignore, 2 excluded, 1 secret file." */
+export function describeWalk(result: WalkResult): string {
+  const found = result.files.length;
+  let text = `Found ${found} ${found === 1 ? 'file' : 'files'} to index`;
+  if (result.cancelled) {
+    text += ' before the walk was cancelled';
+  } else if (result.truncated) {
+    text += ` (stopped at the limit of ${found}; add excludes to cover the rest)`;
+  }
+  text += '.';
+
+  const parts = (Object.keys(REASON_LABELS) as SkipReason[])
+    .filter((reason) => result.skipped[reason] > 0)
+    .map((reason) => {
+      const count = result.skipped[reason];
+      return `${count} ${REASON_LABELS[reason][count === 1 ? 0 : 1]}`;
+    });
+  if (parts.length > 0) {
+    const total = Object.values(result.skipped).reduce((sum, n) => sum + n, 0);
+    text += ` Skipped ${total}: ${parts.join(', ')}.`;
+  }
+  return text;
+}

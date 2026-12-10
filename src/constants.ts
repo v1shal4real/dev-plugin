@@ -25,4 +25,7 @@ export const CONFIG_SECTION = 'taskMapper';
 
 export const SETTING_KEYS = {
   role: 'role',
+  indexMaxFiles: 'index.maxFiles',
+  indexMaxFileSizeKB: 'index.maxFileSizeKB',
+  indexExclude: 'index.exclude',
 } as const;
