@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import type * as vscode from 'vscode';
 import { describeMapping, pickColumnMapping } from '../../commands/columnMapping';
-import type { PickOne } from '../../commands/columnMapping';
+import type { PickOne } from '../../commands/quickPick';
 import { TaskImportError, openTaskFile } from '../../parser';
 import type { HeaderRow, TaskFile } from '../../parser';
 

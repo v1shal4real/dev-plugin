@@ -2,9 +2,9 @@ import * as assert from 'assert';
 import * as vscode from 'vscode';
 import { createBoard } from '../../commands/createBoard';
 import { CONFIG_SECTION, SETTING_KEYS } from '../../constants';
-import { createLogger } from '../../logger';
 import type { WorkBoard } from '../../models';
 import { BoardStore } from '../../store';
+import { useTestLogger } from '../helpers/logger';
 import { MemoryStorage } from '../helpers/memoryStorage';
 
 function setRole(role: string | undefined): Thenable<void> {
@@ -24,12 +24,7 @@ function answer(name: string | undefined) {
 }
 
 suite('Create Board', () => {
-  // Tests load the command from source, not the running extension's bundle, so its logger
-  // needs creating. It is not disposed: VS Code shares one "Task Mapper" channel by name, and
-  // closing it here would close the running extension's channel too.
-  suiteSetup(() => {
-    createLogger({ subscriptions: [] } as unknown as vscode.ExtensionContext);
-  });
+  useTestLogger();
   teardown(() => setRole(undefined));
 
   test('a leader creates "Sprint 12" and it is still there after a reload', async () => {
@@ -70,5 +65,19 @@ suite('Create Board', () => {
     assert.strictEqual(await createBoard(store, ask), undefined);
     assert.deepStrictEqual(seen, [[first]]);
     assert.strictEqual(store.list().length, 1);
+  });
+
+  test('a new board becomes active and is handed on for importing', async () => {
+    await setRole('leader');
+    const store = new BoardStore(new MemoryStorage());
+    const handedOn: WorkBoard[] = [];
+
+    const board = await createBoard(store, answer('Sprint 12').ask, (created) => {
+      handedOn.push(created);
+      return Promise.resolve();
+    });
+
+    assert.deepStrictEqual(handedOn, [board]);
+    assert.deepStrictEqual(store.active(), board);
   });
 });

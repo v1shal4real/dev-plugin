@@ -6,26 +6,30 @@
 import * as vscode from 'vscode';
 import { COMMAND_IDS } from '../constants';
 import type { CommandId } from '../constants';
-import type { BoardStore } from '../store';
+import type { BoardStore, TaskStore } from '../store';
 import { createBoard } from './createBoard';
 import { importTasks } from './importTasks';
 import { mapTasks } from './mapTasks';
 import { openTarget } from './openTarget';
 import { reindex } from './reindex';
+import { switchBoard } from './switchBoard';
 import { viewSuggestion } from './viewSuggestion';
 
 /** Shared state the command handlers work with. Created once in `activate`. */
 export interface CommandServices {
   boards: BoardStore;
+  tasks: TaskStore;
 }
 
 /** Every command ID must have exactly one handler here. */
-function handlersFor({
-  boards,
-}: CommandServices): Record<CommandId, (...args: never[]) => unknown> {
+function handlersFor(services: CommandServices): Record<CommandId, (...args: never[]) => unknown> {
   return {
-    [COMMAND_IDS.importTasks]: importTasks,
-    [COMMAND_IDS.createBoard]: () => createBoard(boards),
+    [COMMAND_IDS.importTasks]: (file?: vscode.Uri) => importTasks(services, file),
+    [COMMAND_IDS.createBoard]: () =>
+      createBoard(services.boards, undefined, (board) =>
+        importTasks(services, undefined, board.id),
+      ),
+    [COMMAND_IDS.switchBoard]: () => switchBoard(services),
     [COMMAND_IDS.mapTasks]: mapTasks,
     [COMMAND_IDS.reindex]: reindex,
     [COMMAND_IDS.openTarget]: openTarget,

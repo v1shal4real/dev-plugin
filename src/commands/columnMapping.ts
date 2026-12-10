@@ -1,14 +1,8 @@
 import * as vscode from 'vscode';
 import { FIELD_LABELS, TASK_FIELDS, assignColumn, columnLetter } from '../parser';
 import type { ColumnMapping, HeaderRow, TaskField } from '../parser';
-
-/** Shows a list and resolves to the chosen item. Tests pass their own to script the choices. */
-export type PickOne = <T extends vscode.QuickPickItem>(
-  items: readonly T[],
-  options: vscode.QuickPickOptions,
-) => Thenable<T | undefined>;
-
-const showQuickPick: PickOne = (items, options) => vscode.window.showQuickPick(items, options);
+import { showQuickPick } from './quickPick';
+import type { PickOne } from './quickPick';
 
 /** Fields in the order the review list shows them: the required title first. */
 const REVIEW_ORDER: readonly TaskField[] = [

@@ -71,4 +71,39 @@ suite('Board store', () => {
     assert.strictEqual(boardNameProblem('x'.repeat(80), []), undefined);
     assert.strictEqual(boardNameProblem('Sprint 12', []), undefined);
   });
+
+  test('the newest board is active until another is chosen', async () => {
+    const storage = new MemoryStorage();
+    const store = new BoardStore(storage);
+    assert.strictEqual(store.active(), undefined);
+
+    const first = await store.create('Sprint 12', 'vishal');
+    const second = await store.create('Sprint 13', 'vishal');
+    assert.strictEqual(store.active()?.id, second.id);
+
+    await store.setActive(first.id);
+    assert.strictEqual(new BoardStore(storage).active()?.id, first.id, 'survives a reload');
+    await assert.rejects(store.setActive('missing'), /no work board/);
+  });
+
+  test('renames a board, checking the new name', async () => {
+    const store = new BoardStore(new MemoryStorage());
+    const board = await store.create('Sprint 12', 'vishal');
+    await store.create('Sprint 13', 'vishal');
+
+    assert.strictEqual((await store.rename(board.id, 'SPRINT 12 ')).name, 'SPRINT 12');
+    await assert.rejects(store.rename(board.id, 'sprint 13'), /already exists/);
+    assert.strictEqual(store.get(board.id)?.name, 'SPRINT 12');
+  });
+
+  test('deletes a board, and the active board moves on', async () => {
+    const store = new BoardStore(new MemoryStorage());
+    const first = await store.create('Sprint 12', 'vishal');
+    const second = await store.create('Sprint 13', 'vishal');
+
+    assert.strictEqual(await store.delete(second.id), true);
+    assert.strictEqual(await store.delete(second.id), false);
+    assert.deepStrictEqual(store.list(), [first]);
+    assert.strictEqual(store.active()?.id, first.id);
+  });
 });
