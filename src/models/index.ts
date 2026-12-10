@@ -7,5 +7,11 @@ export { DEFAULT_ROLE, ROLES, isRole } from './role';
 export type { Role } from './role';
 export { MAX_BOARD_NAME_LENGTH, isWorkBoard } from './workBoard';
 export type { WorkBoard } from './workBoard';
-export { INITIAL_TASK_STATUS, TASK_STATUSES, isTask, isTaskStatus } from './task';
+export {
+  INITIAL_TASK_STATUS,
+  TASK_STATUSES,
+  TASK_STATUS_LABELS,
+  isTask,
+  isTaskStatus,
+} from './task';
 export type { Task, TaskChanges, TaskStatus } from './task';

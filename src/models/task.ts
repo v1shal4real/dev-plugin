@@ -14,6 +14,20 @@ export const TASK_STATUSES = [
 
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 
+/** How each status is written in the UI. */
+export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
+  not_mapped: 'Not Mapped',
+  mapping: 'Mapping',
+  mapped: 'Mapped',
+  needs_review: 'Needs Review',
+  failed: 'Failed',
+  to_do: 'To Do',
+  in_development: 'In Development',
+  in_review: 'In Review',
+  done: 'Done',
+  stale: 'Stale',
+};
+
 /** Status of a newly imported task: it has not been mapped to code yet. */
 export const INITIAL_TASK_STATUS: TaskStatus = 'not_mapped';
 

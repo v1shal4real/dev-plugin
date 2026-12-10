@@ -111,7 +111,7 @@
     "viewsWelcome": [
       {
         "view": "taskMapper.tasks",
-        "contents": "No tasks yet.\nImport a task file to create a work board and see your tasks here."
+        "contents": "No tasks yet.\nImport a task file to see its tasks here, grouped by status.\n[Import Tasks](command:taskMapper.importTasks)"
       }
     ]
   },

@@ -18,7 +18,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const tasks = new TaskStore(context.workspaceState, boards);
   context.subscriptions.push(boards, tasks);
 
-  registerViews(context);
+  registerViews(context, { boards, tasks });
   registerCommands(context, { boards, tasks });
   context.subscriptions.push(onDidChangeRole((role) => log.info(`Role changed to ${role}.`)));
 
