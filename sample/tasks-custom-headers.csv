@@ -1,0 +1,6 @@
+Ref,Work item,What should happen,Done when,Remarks
+WI-101,Add a dark theme toggle to settings,Users can switch between light and dark themes,Toggle persists across reloads; all screens readable in dark mode,Design tokens already exist
+WI-102,Export a board as CSV,Leaders can download a board's tasks,"File opens in Excel with ID, title and status columns",Reuse the CSV writer from reports
+WI-103,Show unmapped task count in the sidebar,The sidebar header shows how many tasks still need mapping,Count updates after each mapping run,
+WI-104,Retry failed AI mapping calls,Temporary API errors do not fail a whole mapping run,"Up to 3 retries with backoff; final failure is logged","Respect the provider's rate-limit headers"
+WI-105,Add keyboard shortcut for Import Tasks,Import Tasks can be started without the command palette,Ctrl+Alt+I / Cmd+Alt+I opens the file picker,Check for clashes with built-in shortcuts

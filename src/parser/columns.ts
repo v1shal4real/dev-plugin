@@ -98,3 +98,35 @@ export function detectColumns(headers: readonly string[]): ColumnMapping {
 
   return mapping;
 }
+
+/** Spreadsheet-style letter for a 0-based column index: 0 → "A", 25 → "Z", 26 → "AA". */
+export function columnLetter(index: number): string {
+  let letters = '';
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    letters = String.fromCharCode(65 + ((n - 1) % 26)) + letters;
+  }
+  return letters;
+}
+
+/**
+ * Returns a copy of `mapping` with `field` read from column `index`, or not read
+ * at all when `index` is undefined. A column feeds one field only, so any other
+ * field that used the column is cleared.
+ */
+export function assignColumn(
+  mapping: ColumnMapping,
+  field: TaskField,
+  index: number | undefined,
+): ColumnMapping {
+  const next: ColumnMapping = {};
+  for (const other of TASK_FIELDS) {
+    const current = mapping[other];
+    if (other !== field && current !== undefined && current !== index) {
+      next[other] = current;
+    }
+  }
+  if (index !== undefined) {
+    next[field] = index;
+  }
+  return next;
+}

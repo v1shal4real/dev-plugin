@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
 import { getLogger } from '../logger';
 import { SUPPORTED_EXTENSIONS, TaskImportError, openTaskFile, summarizeImport } from '../parser';
+import type { ParseResult, TaskFile } from '../parser';
+import { describeMapping, pickColumnMapping } from './columnMapping';
 
 const SHOW_DETAILS = 'Show Details';
 
@@ -22,6 +24,33 @@ function pickSheet(sheets: readonly string[], fileName: string): Thenable<string
     title: `Import Tasks from ${fileName}`,
     placeHolder: 'This workbook has several sheets. Which one holds the tasks?',
   });
+}
+
+/**
+ * Reads the tasks, asking the user to map the columns by hand when no title
+ * column can be found. Resolves to undefined if the user cancels.
+ */
+async function readTasks(
+  taskFile: TaskFile,
+  sheet: string | undefined,
+  source: string,
+): Promise<ParseResult | undefined> {
+  try {
+    return taskFile.parse({ sheet });
+  } catch (error) {
+    if (!(error instanceof TaskImportError) || !error.headerRow) {
+      throw error;
+    }
+    const log = getLogger();
+    log.info(`${source}: ${error.message} Asking which columns to use.`);
+
+    const columns = await pickColumnMapping(error.headerRow, source);
+    if (!columns) {
+      return undefined;
+    }
+    log.info(`${source}: columns mapped by hand: ${describeMapping(error.headerRow, columns)}.`);
+    return taskFile.parse({ sheet, columns });
+  }
 }
 
 /**
@@ -50,8 +79,11 @@ export async function importTasks(file?: vscode.Uri): Promise<void> {
       }
     }
 
-    const result = taskFile.parse({ sheet });
     const source = sheet ? `${fileName} (${sheet})` : fileName;
+    const result = await readTasks(taskFile, sheet, source);
+    if (!result) {
+      return;
+    }
     const summary = summarizeImport(source, result);
 
     log.info(summary.message);

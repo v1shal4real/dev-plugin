@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { detectColumns, normalizeHeader } from '../../parser';
+import { assignColumn, columnLetter, detectColumns, normalizeHeader } from '../../parser';
 
 suite('Parser: column detection', () => {
   test('normalises headers', () => {
@@ -41,5 +41,32 @@ suite('Parser: column detection', () => {
 
   test('leaves title undefined when nothing matches', () => {
     assert.strictEqual(detectColumns(['Owner', 'Priority']).title, undefined);
+  });
+
+  test('names columns with spreadsheet letters', () => {
+    assert.deepStrictEqual([0, 4, 25, 26, 27, 51, 52, 701, 702].map(columnLetter), [
+      'A',
+      'E',
+      'Z',
+      'AA',
+      'AB',
+      'AZ',
+      'BA',
+      'ZZ',
+      'AAA',
+    ]);
+  });
+
+  test('assigns a column to one field only', () => {
+    const mapping = { title: 0, notes: 2 };
+
+    assert.deepStrictEqual(assignColumn(mapping, 'sourceId', 1), {
+      title: 0,
+      notes: 2,
+      sourceId: 1,
+    });
+    assert.deepStrictEqual(assignColumn(mapping, 'sourceId', 2), { title: 0, sourceId: 2 });
+    assert.deepStrictEqual(assignColumn(mapping, 'notes', undefined), { title: 0 });
+    assert.deepStrictEqual(mapping, { title: 0, notes: 2 }, 'the original is left unchanged');
   });
 });
