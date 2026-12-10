@@ -42,15 +42,21 @@ suite('Commands', () => {
     await vscode.commands.executeCommand(COMMAND_IDS.createBoard);
   });
 
-  // Commands that are still placeholders: they just show a "coming soon" notification.
   test('Switch Board with no boards just says so', async () => {
     await vscode.commands.executeCommand(COMMAND_IDS.switchBoard);
   });
+
+  test('Re-index Workspace walks the open folder', async () => {
+    await vscode.commands.executeCommand(COMMAND_IDS.reindex);
+  });
+
+  // Commands that are still placeholders: they just show a "coming soon" notification.
 
   const built: string[] = [
     COMMAND_IDS.importTasks,
     COMMAND_IDS.createBoard,
     COMMAND_IDS.switchBoard,
+    COMMAND_IDS.reindex,
   ];
   const placeholders = allIds.filter((id) => !built.includes(id));
   for (const id of placeholders) {

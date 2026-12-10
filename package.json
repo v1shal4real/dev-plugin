@@ -41,6 +41,26 @@
             "Everything a developer can do, plus create work boards by importing a task file."
           ],
           "markdownDescription": "Your role in Task Mapper. Only a **leader** can create a work board."
+        },
+        "taskMapper.index.maxFiles": {
+          "type": "integer",
+          "default": 5000,
+          "minimum": 1,
+          "markdownDescription": "Stop indexing after this many files. For a very large repo, add patterns to `#taskMapper.index.exclude#` instead of raising this."
+        },
+        "taskMapper.index.maxFileSizeKB": {
+          "type": "integer",
+          "default": 1024,
+          "minimum": 1,
+          "markdownDescription": "Skip files larger than this many kilobytes."
+        },
+        "taskMapper.index.exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Extra paths to leave out of the index, written like `.gitignore` lines, e.g. `generated/` or `**/*.snap`. Applied on top of `.gitignore` and the built-in excludes."
         }
       }
     },
@@ -155,6 +175,7 @@
     "serialize-javascript": "^7.0.6"
   },
   "dependencies": {
+    "ignore": "^7.0.17",
     "papaparse": "^5.7.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }

@@ -36,7 +36,7 @@ Open the Command Palette (Cmd/Ctrl+Shift+P) and type **Task Mapper**. Commands m
 | Create Board       | Leader only | Create a named work board (e.g. "Sprint 12"), make it active, then pick a task file to import into it          |
 | Switch Board       | Everyone    | Choose the active work board: the one imports go into and the sidebar shows                                    |
 | Map Tasks to Code  | Everyone    | Find the files, symbols and lines each task touches (placeholder)                                              |
-| Re-index Workspace | Everyone    | Rebuild the index of files and symbols (placeholder)                                                           |
+| Re-index Workspace | Everyone    | List the files the index will cover and what was skipped (symbols come later)                                  |
 | Open Target        | Everyone    | Open a task's target file at the right line (placeholder)                                                      |
 | View Suggestion    | Everyone    | Show the AI-suggested fix in a side-by-side diff (placeholder)                                                 |
 
@@ -73,11 +73,29 @@ The **Tasks** view in the Task Mapper sidebar shows the active board, with its n
 
 Newly imported tasks are all **Not Mapped**. The view updates as soon as you import, switch boards or a task changes. With no board, or an empty one, it shows an **Import Tasks** button.
 
+## Indexing
+
+**Re-index Workspace** walks the open folder (every folder, in a multi-root workspace) and reports how many files it will index and what it skipped, e.g. _"Found 42 files to index. Skipped 9: 6 in .gitignore, 2 excluded, 1 secret file."_ It can be cancelled from the notification. Nothing leaves your machine.
+
+Left out of the index:
+
+- Anything matched by a `.gitignore` (at any level, including `!` re-includes) or `.git/info/exclude`.
+- Dependency, build and cache folders: `node_modules`, `.git`, `dist`, `build`, `out`, `coverage`, `__pycache__`, `.venv` and similar.
+- **Secret files, always, even if `.gitignore` re-includes them:** `.env*`, `*.pem`, `*.key`, SSH keys (`id_rsa`…), `credentials*`, `secrets.*`, `.npmrc`, `.netrc` and similar.
+- Lockfiles, minified files (`*.min.*`), binary files (by extension, or a null byte in the first 8 KB) and files over the size limit.
+- Symlinks, which are not followed.
+- Paths in the `taskMapper.index.exclude` setting.
+
+Indexing stops at `taskMapper.index.maxFiles` and warns you; add excludes rather than raising the limit for a very large repo.
+
 ## Settings
 
-| Setting           | Values                | Default     | What it does                                                               |
-| ----------------- | --------------------- | ----------- | -------------------------------------------------------------------------- |
-| `taskMapper.role` | `developer`, `leader` | `developer` | Only a leader can run **Task Mapper: Create Board**. Set in User settings. |
+| Setting                          | Values                | Default     | What it does                                                               |
+| -------------------------------- | --------------------- | ----------- | -------------------------------------------------------------------------- |
+| `taskMapper.role`                | `developer`, `leader` | `developer` | Only a leader can run **Task Mapper: Create Board**. Set in User settings. |
+| `taskMapper.index.maxFiles`      | number                | `5000`      | Stop indexing after this many files                                        |
+| `taskMapper.index.maxFileSizeKB` | number                | `1024`      | Skip files larger than this                                                |
+| `taskMapper.index.exclude`       | list of patterns      | `[]`        | Extra paths to skip, written like `.gitignore` lines, e.g. `generated/`    |
 
 ## Project structure
 
