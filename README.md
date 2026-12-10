@@ -30,14 +30,14 @@ Install the recommended VS Code extensions (ESLint, Prettier) when prompted: fil
 
 Open the Command Palette (Cmd/Ctrl+Shift+P) and type **Task Mapper**. Commands marked _placeholder_ show a "coming soon" notification for now.
 
-| Command            | Who         | Will do                                                                                                                           |
-| ------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Import Tasks       | Everyone    | Read a CSV or Excel task file and report how many tasks were found and which rows were skipped (saving comes with the task store) |
-| Create Board       | Leader only | Create a work board from a task file (placeholder)                                                                                |
-| Map Tasks to Code  | Everyone    | Find the files, symbols and lines each task touches (placeholder)                                                                 |
-| Re-index Workspace | Everyone    | Rebuild the index of files and symbols (placeholder)                                                                              |
-| Open Target        | Everyone    | Open a task's target file at the right line (placeholder)                                                                         |
-| View Suggestion    | Everyone    | Show the AI-suggested fix in a side-by-side diff (placeholder)                                                                    |
+| Command            | Who         | Will do                                                                                                                                                  |
+| ------------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Import Tasks       | Everyone    | Read a CSV or Excel task file and report how many tasks were found and which rows were skipped (saving comes with the task store)                        |
+| Create Board       | Leader only | Create a named work board (e.g. "Sprint 12"). Boards are saved per workspace and survive reloads; importing tasks into a board comes with the task store |
+| Map Tasks to Code  | Everyone    | Find the files, symbols and lines each task touches (placeholder)                                                                                        |
+| Re-index Workspace | Everyone    | Rebuild the index of files and symbols (placeholder)                                                                                                     |
+| Open Target        | Everyone    | Open a task's target file at the right line (placeholder)                                                                                                |
+| View Suggestion    | Everyone    | Show the AI-suggested fix in a side-by-side diff (placeholder)                                                                                           |
 
 ## Task files
 

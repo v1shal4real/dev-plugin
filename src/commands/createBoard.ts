@@ -1,26 +1,74 @@
+import { userInfo } from 'os';
 import * as vscode from 'vscode';
-import { isLeader, openRoleSetting } from '../settings';
-import { showComingSoon } from './comingSoon';
+import { getLogger } from '../logger';
+import { MAX_BOARD_NAME_LENGTH } from '../models';
+import type { WorkBoard } from '../models';
+import { isLeader } from '../settings';
+import { boardNameProblem } from '../store';
+import type { BoardStore } from '../store';
 
-const OPEN_SETTINGS = 'Open Settings';
+/** Wording from the spec (UC1, edge cases). */
+export const LEADER_ONLY_MESSAGE =
+  'Only a leader can create work boards. Ask your team lead to create one.';
+
+export const NO_FOLDER_MESSAGE =
+  'Open a folder first. Work boards are saved with the workspace they belong to.';
+
+/** Asks for a board name. Resolves to undefined if the user cancels. */
+export type AskBoardName = (existing: readonly WorkBoard[]) => Thenable<string | undefined>;
+
+const askBoardName: AskBoardName = (existing) =>
+  vscode.window.showInputBox({
+    title: 'Create Work Board',
+    prompt: `Name the board, e.g. after a sprint or milestone (up to ${MAX_BOARD_NAME_LENGTH} characters).`,
+    placeHolder: 'Sprint 12',
+    ignoreFocusOut: true,
+    // An empty box is not flagged while typing; submitting it just cancels.
+    validateInput: (value) => (value.trim() ? boardNameProblem(value, existing) : undefined),
+  });
+
+function currentUser(): string {
+  try {
+    return userInfo().username;
+  } catch {
+    return 'unknown';
+  }
+}
 
 /**
- * Creates a work board from an imported task file. Leaders only.
+ * Creates an empty, named work board. Leaders only.
  *
- * The command is already hidden from developers in the Command Palette;
- * this check also covers keybindings and other ways of running it.
+ * The command is hidden from developers in the Command Palette; this check
+ * also covers keybindings and other ways of running it.
+ * Resolves to the new board, or undefined if nothing was created.
  */
-export async function createBoard(): Promise<void> {
+export async function createBoard(
+  boards: BoardStore,
+  askName: AskBoardName = askBoardName,
+): Promise<WorkBoard | undefined> {
   if (!isLeader()) {
-    const choice = await vscode.window.showWarningMessage(
-      'Only a leader can create a work board. You can change your role in Task Mapper settings.',
-      OPEN_SETTINGS,
-    );
-    if (choice === OPEN_SETTINGS) {
-      await openRoleSetting();
-    }
-    return;
+    void vscode.window.showErrorMessage(LEADER_ONLY_MESSAGE);
+    return undefined;
+  }
+  if (!vscode.workspace.workspaceFolders?.length) {
+    void vscode.window.showErrorMessage(NO_FOLDER_MESSAGE);
+    return undefined;
   }
 
-  showComingSoon('Create Board');
+  const name = await askName(boards.list());
+  if (!name?.trim()) {
+    return undefined;
+  }
+
+  try {
+    const board = await boards.create(name, currentUser());
+    getLogger().info(`Created work board "${board.name}" (${board.id}).`);
+    void vscode.window.showInformationMessage(`Work board "${board.name}" created.`);
+    return board;
+  } catch (error) {
+    const message = `Could not create the board: ${error instanceof Error ? error.message : String(error)}`;
+    getLogger().error(message);
+    void vscode.window.showErrorMessage(message);
+    return undefined;
+  }
 }

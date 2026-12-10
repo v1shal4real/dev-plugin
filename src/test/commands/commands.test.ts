@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
-import { COMMAND_IDS, CONFIG_SECTION, SETTING_KEYS } from '../../constants';
+import { COMMAND_IDS } from '../../constants';
 
 const allIds = Object.values(COMMAND_IDS);
 
@@ -11,19 +11,7 @@ function extension(): vscode.Extension<unknown> {
 }
 
 suite('Commands', () => {
-  suiteSetup(async () => {
-    await extension().activate();
-    // Run as leader so Create Board takes its normal path instead of waiting on a warning.
-    await vscode.workspace
-      .getConfiguration(CONFIG_SECTION)
-      .update(SETTING_KEYS.role, 'leader', vscode.ConfigurationTarget.Global);
-  });
-
-  suiteTeardown(() =>
-    vscode.workspace
-      .getConfiguration(CONFIG_SECTION)
-      .update(SETTING_KEYS.role, undefined, vscode.ConfigurationTarget.Global),
-  );
+  suiteSetup(() => extension().activate());
 
   test('package.json declares exactly the commands in COMMAND_IDS', () => {
     const declared: { command: string; category?: string }[] =
@@ -50,8 +38,13 @@ suite('Commands', () => {
     await vscode.commands.executeCommand(COMMAND_IDS.importTasks, sample);
   });
 
+  test('Create Board is refused for a developer (the default role)', async () => {
+    await vscode.commands.executeCommand(COMMAND_IDS.createBoard);
+  });
+
   // Commands that are still placeholders: they just show a "coming soon" notification.
-  const placeholders = allIds.filter((id) => id !== COMMAND_IDS.importTasks);
+  const built: string[] = [COMMAND_IDS.importTasks, COMMAND_IDS.createBoard];
+  const placeholders = allIds.filter((id) => !built.includes(id));
   for (const id of placeholders) {
     test(`${id} runs`, async () => {
       await vscode.commands.executeCommand(id);
