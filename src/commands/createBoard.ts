@@ -36,7 +36,8 @@ function currentUser(): string {
 }
 
 /**
- * Creates an empty, named work board. Leaders only.
+ * Creates a named work board, makes it active and then calls `onCreated`
+ * (the command uses it to import tasks into the new board). Leaders only.
  *
  * The command is hidden from developers in the Command Palette; this check
  * also covers keybindings and other ways of running it.
@@ -45,6 +46,7 @@ function currentUser(): string {
 export async function createBoard(
   boards: BoardStore,
   askName: AskBoardName = askBoardName,
+  onCreated?: (board: WorkBoard) => Thenable<unknown>,
 ): Promise<WorkBoard | undefined> {
   if (!isLeader()) {
     void vscode.window.showErrorMessage(LEADER_ONLY_MESSAGE);
@@ -60,15 +62,19 @@ export async function createBoard(
     return undefined;
   }
 
+  let board: WorkBoard;
   try {
-    const board = await boards.create(name, currentUser());
+    board = await boards.create(name, currentUser());
     getLogger().info(`Created work board "${board.name}" (${board.id}).`);
     void vscode.window.showInformationMessage(`Work board "${board.name}" created.`);
-    return board;
   } catch (error) {
     const message = `Could not create the board: ${error instanceof Error ? error.message : String(error)}`;
     getLogger().error(message);
     void vscode.window.showErrorMessage(message);
     return undefined;
   }
+
+  // Spec UC1: after naming the board, the leader picks the task file for it.
+  await onCreated?.(board);
+  return board;
 }

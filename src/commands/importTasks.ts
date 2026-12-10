@@ -1,10 +1,43 @@
 import * as vscode from 'vscode';
+import { COMMAND_IDS } from '../constants';
 import { getLogger } from '../logger';
+import type { WorkBoard } from '../models';
 import { SUPPORTED_EXTENSIONS, TaskImportError, openTaskFile, summarizeImport } from '../parser';
 import type { ParseResult, TaskFile } from '../parser';
+import { isLeader } from '../settings';
+import type { BoardStore, ImportOutcome, TaskStore } from '../store';
 import { describeMapping, pickColumnMapping } from './columnMapping';
 
 const SHOW_DETAILS = 'Show Details';
+const CREATE_BOARD = 'Create Board';
+
+export interface ImportServices {
+  boards: BoardStore;
+  tasks: TaskStore;
+}
+
+/** Explains that tasks need a board, offering leaders a shortcut to create one. */
+function showNoBoard(): void {
+  if (!isLeader()) {
+    void vscode.window.showInformationMessage(
+      'There is no work board to import into yet. Ask your team lead to create one.',
+    );
+    return;
+  }
+  void vscode.window
+    .showInformationMessage('Create a work board first, then import tasks into it.', CREATE_BOARD)
+    .then((choice) =>
+      choice === CREATE_BOARD ? vscode.commands.executeCommand(COMMAND_IDS.createBoard) : undefined,
+    );
+}
+
+/** e.g. ' (3 new, 2 updated, 15 unchanged)' on a re-import; nothing when every task is new. */
+function outcomeNote({ added, updated, unchanged }: ImportOutcome): string {
+  if (updated === 0 && unchanged === 0) {
+    return '';
+  }
+  return ` (${added} new, ${updated} updated, ${unchanged} unchanged)`;
+}
 
 function fileNameOf(uri: vscode.Uri): string {
   return uri.path.slice(uri.path.lastIndexOf('/') + 1);
@@ -54,11 +87,21 @@ async function readTasks(
 }
 
 /**
- * Imports a task file and reports what was read. Pass a file to skip the
- * file picker (e.g. from an Explorer context menu or a test).
- * Saving the tasks to a work board arrives with the task store.
+ * Imports a task file into a work board (the active one unless `boardId` is
+ * given) and reports what was saved. Pass a file to skip the file picker
+ * (e.g. from an Explorer context menu or a test).
  */
-export async function importTasks(file?: vscode.Uri): Promise<void> {
+export async function importTasks(
+  { boards, tasks }: ImportServices,
+  file?: vscode.Uri,
+  boardId?: string,
+): Promise<void> {
+  const board: WorkBoard | undefined = boardId ? boards.get(boardId) : boards.active();
+  if (!board) {
+    showNoBoard();
+    return;
+  }
+
   const uri = file instanceof vscode.Uri ? file : await pickTaskFile();
   if (!uri) {
     return;
@@ -86,18 +129,30 @@ export async function importTasks(file?: vscode.Uri): Promise<void> {
     }
     const summary = summarizeImport(source, result);
 
-    log.info(summary.message);
+    let message = summary.message;
+    if (result.tasks.length > 0) {
+      const outcome = await tasks.importTasks(board.id, result.tasks);
+      message += ` Saved to "${board.name}"${outcomeNote(outcome)}.`;
+      if (outcome.notInFile > 0) {
+        log.info(
+          `${outcome.notInFile} task(s) on "${board.name}" are not in ${source}; they were kept.`,
+        );
+      }
+    }
+
+    log.info(message);
     for (const line of summary.details) {
       log.warn(line);
     }
 
     if (summary.details.length > 0) {
-      const choice = await vscode.window.showWarningMessage(summary.message, SHOW_DETAILS);
-      if (choice === SHOW_DETAILS) {
-        log.show(true);
-      }
+      void vscode.window.showWarningMessage(message, SHOW_DETAILS).then((choice) => {
+        if (choice === SHOW_DETAILS) {
+          log.show(true);
+        }
+      });
     } else {
-      void vscode.window.showInformationMessage(summary.message);
+      void vscode.window.showInformationMessage(message);
     }
   } catch (error) {
     const message =

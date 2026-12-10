@@ -11,6 +11,7 @@ export const VIEW_IDS = {
 export const COMMAND_IDS = {
   importTasks: 'taskMapper.importTasks',
   createBoard: 'taskMapper.createBoard',
+  switchBoard: 'taskMapper.switchBoard',
   mapTasks: 'taskMapper.mapTasks',
   reindex: 'taskMapper.reindex',
   openTarget: 'taskMapper.openTarget',

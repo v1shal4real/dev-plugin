@@ -56,6 +56,11 @@
         "category": "Task Mapper"
       },
       {
+        "command": "taskMapper.switchBoard",
+        "title": "Switch Board",
+        "category": "Task Mapper"
+      },
+      {
         "command": "taskMapper.mapTasks",
         "title": "Map Tasks to Code",
         "category": "Task Mapper"

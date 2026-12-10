@@ -43,7 +43,15 @@ suite('Commands', () => {
   });
 
   // Commands that are still placeholders: they just show a "coming soon" notification.
-  const built: string[] = [COMMAND_IDS.importTasks, COMMAND_IDS.createBoard];
+  test('Switch Board with no boards just says so', async () => {
+    await vscode.commands.executeCommand(COMMAND_IDS.switchBoard);
+  });
+
+  const built: string[] = [
+    COMMAND_IDS.importTasks,
+    COMMAND_IDS.createBoard,
+    COMMAND_IDS.switchBoard,
+  ];
   const placeholders = allIds.filter((id) => !built.includes(id));
   for (const id of placeholders) {
     test(`${id} runs`, async () => {
