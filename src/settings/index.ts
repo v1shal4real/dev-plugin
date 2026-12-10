@@ -28,8 +28,3 @@ export function onDidChangeRole(listener: (role: Role) => void): vscode.Disposab
     }
   });
 }
-
-/** Opens the Settings editor filtered to the role setting. */
-export async function openRoleSetting(): Promise<void> {
-  await vscode.commands.executeCommand('workbench.action.openSettings', ROLE_SETTING);
-}

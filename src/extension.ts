@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { registerCommands } from './commands';
 import { createLogger, getLogger } from './logger';
 import { getRole, onDidChangeRole } from './settings';
+import { BoardStore } from './store';
 import { registerViews } from './views';
 
 /**
@@ -12,8 +13,12 @@ import { registerViews } from './views';
 export function activate(context: vscode.ExtensionContext): void {
   const log = createLogger(context);
 
+  // Boards are kept per workspace, so each repo has its own boards.
+  const boards = new BoardStore(context.workspaceState);
+  context.subscriptions.push(boards);
+
   registerViews(context);
-  registerCommands(context);
+  registerCommands(context, { boards });
   context.subscriptions.push(onDidChangeRole((role) => log.info(`Role changed to ${role}.`)));
 
   const version = context.extension.packageJSON.version as string;
