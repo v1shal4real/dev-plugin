@@ -6,7 +6,7 @@
 import * as vscode from 'vscode';
 import { COMMAND_IDS } from '../constants';
 import type { CommandId } from '../constants';
-import type { SymbolExtractor } from '../indexer';
+import type { IndexCache, SymbolExtractor } from '../indexer';
 import type { BoardStore, TaskStore } from '../store';
 import { createBoard } from './createBoard';
 import { importTasks } from './importTasks';
@@ -22,6 +22,8 @@ export interface CommandServices {
   tasks: TaskStore;
   /** Reads code symbols for Re-index Workspace. */
   symbols: SymbolExtractor;
+  /** The CodeIndex saved on disk for this workspace. */
+  indexCache: IndexCache;
 }
 
 /** Every command ID must have exactly one handler here. */
@@ -34,7 +36,7 @@ function handlersFor(services: CommandServices): Record<CommandId, (...args: nev
       ),
     [COMMAND_IDS.switchBoard]: () => switchBoard(services),
     [COMMAND_IDS.mapTasks]: mapTasks,
-    [COMMAND_IDS.reindex]: () => reindex(services.symbols),
+    [COMMAND_IDS.reindex]: () => reindex(services.symbols, services.indexCache),
     [COMMAND_IDS.openTarget]: openTarget,
     [COMMAND_IDS.viewSuggestion]: viewSuggestion,
   };

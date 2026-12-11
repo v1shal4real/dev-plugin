@@ -143,7 +143,7 @@ suite('File walker', () => {
   });
 
   test('describes a walk in one line', () => {
-    const files = [{ uri: vscode.Uri.file('/a'), path: 'a', size: 1 }];
+    const files = [{ uri: vscode.Uri.file('/a'), path: 'a', size: 1, contentHash: '' }];
     assert.strictEqual(
       describeWalk({
         files,

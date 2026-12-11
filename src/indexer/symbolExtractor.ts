@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { Language, Parser } from 'web-tree-sitter';
 import type { Node } from 'web-tree-sitter';
-import type { CodeSymbol, RecentCommit } from '../models';
+import type { CodeSymbol, IndexedFile, SymbolSource } from '../models';
 import { mayHaveDocumentSymbols, readDocumentSymbols } from './documentSymbols';
 import { collectPythonSymbols } from './pythonSymbols';
 import { collectTypeScriptSymbols } from './typescriptSymbols';
@@ -135,20 +135,10 @@ export class SymbolExtractor implements vscode.Disposable {
   }
 }
 
-/** Where a file's symbols came from: our grammars, a VS Code language extension, or nowhere. */
-export type SymbolSource = 'tree-sitter' | 'vscode' | 'none';
+export type { SymbolSource };
 
-/** The symbols read from one file. */
-export interface FileSymbols {
-  path: string;
-  /** e.g. `typescript`, `python`, or VS Code's language ID such as `go`. */
-  language: string;
-  symbols: CodeSymbol[];
-  /** `none` means the file is kept by path only. */
-  source: SymbolSource;
-  /** The latest commits that touched the file, newest first, when git context is on. */
-  recentCommits?: RecentCommit[];
-}
+/** The symbols read from one file: its entry in the CodeIndex. */
+export type FileSymbols = IndexedFile;
 
 export interface ExtractResult {
   /** Every walked file that could be read, in walk order, with or without symbols. */
@@ -157,6 +147,8 @@ export interface ExtractResult {
   failed: { path: string; error: string }[];
   /** Problems that made a file fall back to the next way of reading it. */
   warnings: { path: string; error: string }[];
+  /** How many of `files` were taken unchanged from `previous` instead of being read again. */
+  reused: number;
   /** True if cancelled; `files` holds what was read until then. */
   cancelled: boolean;
 }
@@ -169,6 +161,28 @@ export interface ExtractOptions {
   useLanguageServers?: boolean;
   /** How long to wait for a language extension per file. */
   providerTimeoutMs?: number;
+  /**
+   * The last index's files by path. A file whose content hash still matches is
+   * reused as it is (without its commits, which are read fresh) instead of read again.
+   */
+  previous?: ReadonlyMap<string, IndexedFile>;
+}
+
+/** An index entry with its fields always in the same order, so two indexes compare as JSON. */
+function entry(
+  file: WalkedFile,
+  language: string,
+  source: SymbolSource,
+  symbols: CodeSymbol[],
+): FileSymbols {
+  return {
+    path: file.path,
+    language,
+    sizeBytes: file.size,
+    contentHash: file.contentHash,
+    source,
+    symbols,
+  };
 }
 
 /** A language name for a file kept by path only: its extension, e.g. `md`. */
@@ -189,8 +203,14 @@ export async function extractSymbols(
   extractor: SymbolExtractor,
   options: ExtractOptions = {},
 ): Promise<ExtractResult> {
-  const { token, onProgress, useLanguageServers = true, providerTimeoutMs } = options;
-  const result: ExtractResult = { files: [], failed: [], warnings: [], cancelled: false };
+  const { token, onProgress, useLanguageServers = true, providerTimeoutMs, previous } = options;
+  const result: ExtractResult = {
+    files: [],
+    failed: [],
+    warnings: [],
+    reused: 0,
+    cancelled: false,
+  };
   const decoder = new TextDecoder();
 
   for (const [index, file] of files.entries()) {
@@ -198,9 +218,15 @@ export async function extractSymbols(
       result.cancelled = true;
       break;
     }
-    const entry = await readFile(file);
-    if (entry) {
-      result.files.push(entry);
+    const cached = previous?.get(file.path);
+    if (cached && cached.contentHash === file.contentHash) {
+      result.files.push(entry(file, cached.language, cached.source, cached.symbols));
+      result.reused++;
+    } else {
+      const read = await readFile(file);
+      if (read) {
+        result.files.push(read);
+      }
     }
     onProgress?.(index + 1, files.length);
   }
@@ -218,7 +244,7 @@ export async function extractSymbols(
       try {
         const symbols = (await extractor.extract(file.path, text)) ?? [];
         const language = symbolLanguage(file.path) ?? pathOnlyLanguage(file.path);
-        return { path: file.path, language, symbols, source: 'tree-sitter' };
+        return entry(file, language, 'tree-sitter', symbols);
       } catch (error) {
         result.warnings.push({ path: file.path, error: String(error) });
       }
@@ -227,13 +253,13 @@ export async function extractSymbols(
       try {
         const found = await readDocumentSymbols(file.uri, providerTimeoutMs);
         if (found) {
-          return { path: file.path, ...found, source: 'vscode' };
+          return entry(file, found.language, 'vscode', found.symbols);
         }
       } catch (error) {
         result.warnings.push({ path: file.path, error: String(error) });
       }
     }
-    return { path: file.path, language: pathOnlyLanguage(file.path), symbols: [], source: 'none' };
+    return entry(file, pathOnlyLanguage(file.path), 'none', []);
   }
 }
 

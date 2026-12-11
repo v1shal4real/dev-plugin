@@ -105,7 +105,12 @@ suite('Symbol extractor: VS Code fallback', () => {
 
   const walked = (file: string, text: string) => {
     fs.writeFileSync(path.join(root, file), text);
-    return { uri: vscode.Uri.file(path.join(root, file)), path: file, size: text.length };
+    return {
+      uri: vscode.Uri.file(path.join(root, file)),
+      path: file,
+      size: text.length,
+      contentHash: '',
+    };
   };
 
   test('a Go file returns symbols via the VS Code provider', async () => {

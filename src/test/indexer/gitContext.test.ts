@@ -101,8 +101,10 @@ suite('Git context', () => {
     const files: FileSymbols[] = ['src/app.ts', 'old.ts', 'README.md'].map((p) => ({
       path: p,
       language: 'typescript',
-      symbols: [],
+      sizeBytes: 0,
+      contentHash: '',
       source: 'tree-sitter',
+      symbols: [],
     }));
     const attached = attachGitContext(files, context);
     assert.strictEqual(attached, 1);

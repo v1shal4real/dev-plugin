@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import ignore from 'ignore';
 import type { Ignore } from 'ignore';
 import * as vscode from 'vscode';
@@ -15,6 +16,8 @@ export interface WalkedFile {
   path: string;
   /** Size in bytes. */
   size: number;
+  /** SHA-256 of the file's bytes, hex. Lets the index cache tell which files changed. */
+  contentHash: string;
 }
 
 export interface WalkResult {
@@ -35,6 +38,11 @@ interface IgnoreRules {
 }
 
 class StopWalk extends Error {}
+
+/** SHA-256 of some bytes, hex: the `contentHash` of an indexed file. */
+export function hashContent(content: Uint8Array): string {
+  return createHash('sha256').update(content).digest('hex');
+}
 
 const posixJoin = (base: string, name: string) => (base ? `${base}/${name}` : name);
 
@@ -163,7 +171,8 @@ export async function walkWorkspace(
       skip('tooLarge');
       return;
     }
-    if (size > 0 && looksBinary(await vscode.workspace.fs.readFile(uri))) {
+    const content = size > 0 ? await vscode.workspace.fs.readFile(uri) : new Uint8Array();
+    if (looksBinary(content)) {
       skip('binary');
       return;
     }
@@ -172,7 +181,7 @@ export async function walkWorkspace(
       result.truncated = true;
       throw new StopWalk();
     }
-    result.files.push({ uri, path, size });
+    result.files.push({ uri, path, size, contentHash: hashContent(content) });
   }
 
   try {

@@ -36,3 +36,36 @@ export interface RecentCommit {
   /** When it was committed, ISO 8601. */
   date: string;
 }
+
+/** Where a file's symbols came from: our grammars, a VS Code language extension, or nowhere (path only). */
+export type SymbolSource = 'tree-sitter' | 'vscode' | 'none';
+
+/** One file in the index (spec: Appendix A, `IndexedFile`). */
+export interface IndexedFile {
+  /** Forward slashes, relative to its workspace folder; prefixed with the folder name in a multi-root workspace. */
+  path: string;
+  /** e.g. `typescript`, `python`, or VS Code's language ID such as `go`. */
+  language: string;
+  sizeBytes: number;
+  /** SHA-256 of the file's bytes, hex. A file is read again only when this changes. */
+  contentHash: string;
+  /** `none` means the file is kept by path only. */
+  source: SymbolSource;
+  symbols: CodeSymbol[];
+  /** The latest commits that touched the file, newest first, when git context is on. */
+  recentCommits?: RecentCommit[];
+}
+
+/** The map of the codebase the mapper works from (spec: Appendix A, `CodeIndex`). */
+export interface CodeIndex {
+  /** Goes up by one whenever the indexed files change, so a mapping can tell it is out of date. */
+  version: number;
+  /** When this index was built, ISO 8601. */
+  builtAt: string;
+  /** False if indexing was cancelled: some files may be missing or out of date. */
+  complete: boolean;
+  /** Every indexed file, in the order the walk found them. */
+  files: IndexedFile[];
+  /** How many files and folders were left out, by reason, e.g. `{ gitignore: 6 }`. */
+  skipped: Record<string, number>;
+}
