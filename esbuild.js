@@ -1,7 +1,28 @@
 const esbuild = require('esbuild');
+const fs = require('fs');
+const path = require('path');
 
 const production = process.argv.includes('--production');
 const watch = process.argv.includes('--watch');
+
+/**
+ * The tree-sitter runtime and grammars the symbol extractor loads at run time
+ * (src/indexer/symbolExtractor.ts). They ship in dist/grammars.
+ */
+const GRAMMAR_FILES = [
+  'web-tree-sitter/web-tree-sitter.wasm',
+  'tree-sitter-typescript/tree-sitter-typescript.wasm',
+  'tree-sitter-typescript/tree-sitter-tsx.wasm',
+  'tree-sitter-javascript/tree-sitter-javascript.wasm',
+];
+
+function copyGrammars() {
+  const target = path.join(__dirname, 'dist', 'grammars');
+  fs.mkdirSync(target, { recursive: true });
+  for (const file of GRAMMAR_FILES) {
+    fs.copyFileSync(require.resolve(file), path.join(target, path.basename(file)));
+  }
+}
 
 /**
  * @type {import('esbuild').Plugin}
@@ -24,6 +45,7 @@ const esbuildProblemMatcherPlugin = {
 };
 
 async function main() {
+  copyGrammars();
   const ctx = await esbuild.context({
     entryPoints: ['src/extension.ts'],
     bundle: true,

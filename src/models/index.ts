@@ -15,3 +15,5 @@ export {
   isTaskStatus,
 } from './task';
 export type { Task, TaskChanges, TaskStatus } from './task';
+export { SYMBOL_KINDS } from './codeIndex';
+export type { CodeSymbol, SymbolKind } from './codeIndex';

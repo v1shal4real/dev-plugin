@@ -36,7 +36,7 @@ Open the Command Palette (Cmd/Ctrl+Shift+P) and type **Task Mapper**. Commands m
 | Create Board       | Leader only | Create a named work board (e.g. "Sprint 12"), make it active, then pick a task file to import into it          |
 | Switch Board       | Everyone    | Choose the active work board: the one imports go into and the sidebar shows                                    |
 | Map Tasks to Code  | Everyone    | Find the files, symbols and lines each task touches (placeholder)                                              |
-| Re-index Workspace | Everyone    | List the files the index will cover and what was skipped (symbols come later)                                  |
+| Re-index Workspace | Everyone    | List the files the index will cover, what was skipped, and read their code symbols                             |
 | Open Target        | Everyone    | Open a task's target file at the right line (placeholder)                                                      |
 | View Suggestion    | Everyone    | Show the AI-suggested fix in a side-by-side diff (placeholder)                                                 |
 
@@ -75,7 +75,9 @@ Newly imported tasks are all **Not Mapped**. The view updates as soon as you imp
 
 ## Indexing
 
-**Re-index Workspace** walks the open folder (every folder, in a multi-root workspace) and reports how many files it will index and what it skipped, e.g. _"Found 42 files to index. Skipped 9: 6 in .gitignore, 2 excluded, 1 secret file."_ It can be cancelled from the notification. Nothing leaves your machine.
+**Re-index Workspace** walks the open folder (every folder, in a multi-root workspace), then reads the symbols of each TypeScript and JavaScript file, and reports the totals, e.g. _"Found 42 files to index. Skipped 9: 6 in .gitignore, 2 excluded, 1 secret file. Read 310 symbols from 35 files. 7 files have no symbol support yet."_ It can be cancelled from the notification. Nothing leaves your machine.
+
+Symbols are read with [tree-sitter](https://tree-sitter.github.io/) (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`). For each one the index keeps its name, kind (function, class, method, interface, type, variable), whether it is exported, its first and last line, and a one-line signature without the body, e.g. `async find(id: string): Promise<User>`. Class members are named `Class.member`. Top-level variables are kept only when exported (or when they hold a function), and variable signatures leave out the value, so constants such as URLs or keys are never copied into the index. Files in other languages are kept by path only.
 
 Left out of the index:
 
