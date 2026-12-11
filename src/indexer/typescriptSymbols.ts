@@ -1,8 +1,6 @@
 import type { Node } from 'web-tree-sitter';
 import type { CodeSymbol, SymbolKind } from '../models';
-
-/** Signatures longer than this are cut and end with "…". */
-export const MAX_SIGNATURE_LENGTH = 160;
+import { head, mergeOverloads, oneLine } from './symbolHelpers';
 
 /** A symbol while it is being collected; `exported` is settled at the end. */
 interface Found {
@@ -28,24 +26,6 @@ const FUNCTION_DECLARATIONS = new Set([
 ]);
 const METHODS = new Set(['method_definition', 'method_signature', 'abstract_method_signature']);
 const FIELDS = new Set(['public_field_definition', 'field_definition']);
-
-/** Collapses whitespace to single spaces and shortens to `MAX_SIGNATURE_LENGTH`. */
-export function oneLine(text: string): string {
-  const line = text.replace(/\s+/g, ' ').trim();
-  return line.length > MAX_SIGNATURE_LENGTH
-    ? `${line.slice(0, MAX_SIGNATURE_LENGTH - 1).trimEnd()}…`
-    : line;
-}
-
-/**
- * The text of `node` from its first non-decorator token up to (not including) `stop`,
- * or to its end. Used to show a declaration without its body or value.
- */
-function head(node: Node, stop?: Node | null): string {
-  const start = node.children.find((child) => child.type !== 'decorator') ?? node;
-  const end = stop ? stop.startIndex : node.endIndex;
-  return node.text.slice(start.startIndex - node.startIndex, end - node.startIndex);
-}
 
 /** The text before a trailing `=` value or `;`, e.g. `private count: number`. */
 function withoutValue(node: Node): string {
@@ -211,28 +191,4 @@ export function collectTypeScriptSymbols(root: Node): CodeSymbol[] {
     }
   }
   return mergeOverloads(found.map((entry) => entry.symbol));
-}
-
-/**
- * Overloads (`function f(a: string): void; function f(a: any) {}`) parse as several
- * functions in a row with one name. Keep one symbol spanning all of them, with the
- * first signature, so the index has one `f`.
- */
-function mergeOverloads(symbols: CodeSymbol[]): CodeSymbol[] {
-  const merged: CodeSymbol[] = [];
-  for (const symbol of symbols) {
-    const previous = merged[merged.length - 1];
-    if (
-      previous &&
-      previous.name === symbol.name &&
-      previous.kind === symbol.kind &&
-      (symbol.kind === 'function' || symbol.kind === 'method')
-    ) {
-      previous.endLine = symbol.endLine;
-      previous.exported ||= symbol.exported;
-    } else {
-      merged.push(symbol);
-    }
-  }
-  return merged;
 }

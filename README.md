@@ -75,9 +75,11 @@ Newly imported tasks are all **Not Mapped**. The view updates as soon as you imp
 
 ## Indexing
 
-**Re-index Workspace** walks the open folder (every folder, in a multi-root workspace), then reads the symbols of each TypeScript and JavaScript file, and reports the totals, e.g. _"Found 42 files to index. Skipped 9: 6 in .gitignore, 2 excluded, 1 secret file. Read 310 symbols from 35 files. 7 files have no symbol support yet."_ It can be cancelled from the notification. Nothing leaves your machine.
+**Re-index Workspace** walks the open folder (every folder, in a multi-root workspace), then reads the symbols of each TypeScript, JavaScript and Python file, and reports the totals, e.g. _"Found 42 files to index. Skipped 9: 6 in .gitignore, 2 excluded, 1 secret file. Read 310 symbols from 35 files. 7 files have no symbol support yet."_ It can be cancelled from the notification. Nothing leaves your machine.
 
-Symbols are read with [tree-sitter](https://tree-sitter.github.io/) (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`). For each one the index keeps its name, kind (function, class, method, interface, type, variable), whether it is exported, its first and last line, and a one-line signature without the body, e.g. `async find(id: string): Promise<User>`. Class members are named `Class.member`. Top-level variables are kept only when exported (or when they hold a function), and variable signatures leave out the value, so constants such as URLs or keys are never copied into the index. Files in other languages are kept by path only.
+Symbols are read with [tree-sitter](https://tree-sitter.github.io/) (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.py`, `.pyi`). For each one the index keeps its name, kind (function, class, method, interface, type, variable), whether it is exported, its first and last line, and a one-line signature without the body, e.g. `async find(id: string): Promise<User>`. Class members are named `Class.member`. Top-level variables are kept only when exported (or when they hold a function), and variable signatures leave out the value, so constants such as URLs or keys are never copied into the index. Files in other languages are kept by path only.
+
+For Python, module-level functions, classes, variables and `type` aliases are read, plus each class's methods, nested classes and class attributes. Python has no `export`, so a symbol counts as exported when the module's `__all__` lists it or, without `__all__`, when its name doesn't start with `_`. Overloads and property getter/setter pairs become one symbol. Dunder variables (`__all__`, `__version__`) and code under top-level `if`/`try` blocks are skipped.
 
 Left out of the index:
 

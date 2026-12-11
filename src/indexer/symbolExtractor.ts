@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { Language, Parser } from 'web-tree-sitter';
 import type { Node } from 'web-tree-sitter';
 import type { CodeSymbol } from '../models';
+import { collectPythonSymbols } from './pythonSymbols';
 import { collectTypeScriptSymbols } from './typescriptSymbols';
 import type { WalkedFile } from './fileWalker';
 
@@ -22,6 +23,7 @@ const GRAMMARS = {
     language: 'javascript',
     collect: collectTypeScriptSymbols,
   },
+  python: { file: 'tree-sitter-python.wasm', language: 'python', collect: collectPythonSymbols },
 } satisfies Record<
   string,
   { file: string; language: string; collect: (root: Node) => CodeSymbol[] }
@@ -38,6 +40,8 @@ const GRAMMAR_BY_EXTENSION: Record<string, GrammarId> = {
   '.mjs': 'javascript',
   '.cjs': 'javascript',
   '.jsx': 'javascript', // the JavaScript grammar understands JSX
+  '.py': 'python',
+  '.pyi': 'python', // type stubs
 };
 
 /** The tree-sitter runtime itself, shipped next to the grammars. */

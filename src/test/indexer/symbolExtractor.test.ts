@@ -10,27 +10,7 @@ import {
   extractSymbols,
   symbolLanguage,
 } from '../../indexer';
-import type { CodeSymbol } from '../../models';
-
-function grammarsDir(): vscode.Uri {
-  const ext = vscode.extensions.all.find((e) => e.packageJSON.name === 'task-mapper');
-  assert.ok(ext, 'extension should be installed in the test host');
-  return vscode.Uri.joinPath(ext.extensionUri, 'dist', 'grammars');
-}
-
-/** Joins lines with \n, so a test can see which line each symbol is on. */
-const lines = (...text: string[]) => text.join('\n');
-
-/** Name → [kind, exported, startLine, endLine]: the shape most tests check. */
-function outline(symbols: CodeSymbol[]): Record<string, [string, boolean, number, number]> {
-  return Object.fromEntries(
-    symbols.map((s) => [s.name, [s.kind, s.exported, s.startLine, s.endLine]]),
-  );
-}
-
-function signatures(symbols: CodeSymbol[]): Record<string, string | undefined> {
-  return Object.fromEntries(symbols.map((s) => [s.name, s.signature]));
-}
+import { grammarsDir, lines, outline, signatures } from '../helpers/symbols';
 
 suite('Symbol extractor', () => {
   let extractor: SymbolExtractor;
@@ -57,19 +37,25 @@ suite('Symbol extractor', () => {
       'a.mjs',
       'a.cjs',
       'A.JSX',
+      'a.py',
+      'a.pyi',
     ]) {
       assert.ok(extractor.supports(file), file);
     }
-    for (const file of ['a.py', 'a.json', 'README.md', 'Makefile', 'a.ts.bak']) {
+    for (const file of ['main.go', 'a.json', 'README.md', 'Makefile', 'a.ts.bak']) {
       assert.ok(!extractor.supports(file), file);
     }
     assert.strictEqual(symbolLanguage('src/app.tsx'), 'typescript');
     assert.strictEqual(symbolLanguage('src/app.jsx'), 'javascript');
-    assert.strictEqual(symbolLanguage('main.py'), undefined);
+    assert.strictEqual(symbolLanguage('app/models.py'), 'python');
+    assert.strictEqual(symbolLanguage('main.go'), undefined);
   });
 
   test('returns undefined for a language it cannot read', async () => {
-    assert.strictEqual(await extractor.extract('main.py', 'def main():\n  pass\n'), undefined);
+    assert.strictEqual(
+      await extractor.extract('main.go', 'package main\n\nfunc main() {}\n'),
+      undefined,
+    );
   });
 
   test('reads top-level TypeScript declarations with kind, export flag and line range', async () => {
@@ -335,7 +321,7 @@ suite('Symbol extractor', () => {
       write('a.ts', 'export function a() {}\nexport class B { c() {} }\n'),
       write('b.js', 'function d() {}\n'),
       write('notes.md', '# Notes\n'),
-      write('main.py', 'def main(): pass\n'),
+      write('main.go', 'package main\n'),
       { uri: vscode.Uri.file(path.join(root, 'gone.ts')), path: 'gone.ts', size: 0 },
     ];
 
