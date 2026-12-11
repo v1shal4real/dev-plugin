@@ -65,3 +65,11 @@ export function getIndexSettings(): IndexSettings {
       : [],
   };
 }
+
+/** Whether to add recent commit messages to the index (`taskMapper.index.gitContext`, default on). */
+export function isGitContextEnabled(): boolean {
+  return (
+    vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(SETTING_KEYS.indexGitContext) !==
+    false
+  );
+}

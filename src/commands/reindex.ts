@@ -1,21 +1,32 @@
 import * as vscode from 'vscode';
-import { describeSymbols, describeWalk, extractSymbols, walkWorkspace } from '../indexer';
-import type { ExtractResult, SymbolExtractor, WalkResult } from '../indexer';
+import {
+  attachGitContext,
+  describeGitContext,
+  describeSymbols,
+  describeWalk,
+  extractSymbols,
+  readGitContext,
+  walkWorkspace,
+} from '../indexer';
+import type { ExtractResult, GitContext, SymbolExtractor, WalkResult } from '../indexer';
 import { getLogger } from '../logger';
-import { getIndexSettings } from '../settings';
+import { getIndexSettings, isGitContextEnabled } from '../settings';
 
 export const NO_FOLDER_TO_INDEX = 'Open a folder first: Task Mapper indexes the open workspace.';
 
 export interface ReindexResult {
   walk: WalkResult;
   symbols: ExtractResult;
+  /** Recent commits, unless `taskMapper.index.gitContext` is off or indexing was cancelled. */
+  git?: { context: GitContext; attached: number };
 }
 
 /**
  * Rebuilds the CodeIndex. For now it lists the files worth indexing (honouring
  * .gitignore, the built-in excludes and the index settings) and reads their symbols:
- * with tree-sitter, else VS Code's symbol providers, else path only. Caching comes
- * in a later story.
+ * with tree-sitter, else VS Code's symbol providers, else path only. Then, if git
+ * context is on, adds each file's recent commit messages. Caching comes in a later
+ * story.
  */
 export async function reindex(extractor: SymbolExtractor): Promise<ReindexResult | undefined> {
   const log = getLogger();
@@ -48,11 +59,21 @@ export async function reindex(extractor: SymbolExtractor): Promise<ReindexResult
           reported = percent;
         },
       });
-      return { walk, symbols };
+      if (!isGitContextEnabled() || walk.cancelled || symbols.cancelled) {
+        return { walk, symbols };
+      }
+      progress.report({ message: 'Reading recent commits…' });
+      const context = await readGitContext(folders, { token });
+      const attached = attachGitContext(symbols.files, context);
+      return { walk, symbols, git: { context, attached } };
     },
   );
 
-  const summary = `${describeWalk(result.walk)} ${describeSymbols(result.symbols)}`;
+  const parts = [describeWalk(result.walk), describeSymbols(result.symbols)];
+  if (result.git) {
+    parts.push(describeGitContext(result.git.context, result.git.attached));
+  }
+  const summary = parts.join(' ');
   log.info(`${summary} (${Date.now() - started} ms)`);
   for (const { path, error } of result.symbols.failed) {
     log.warn(`Could not read ${path}: ${error}`);

@@ -61,6 +61,11 @@
           },
           "default": [],
           "markdownDescription": "Extra paths to leave out of the index, written like `.gitignore` lines, e.g. `generated/` or `**/*.snap`. Applied on top of `.gitignore` and the built-in excludes."
+        },
+        "taskMapper.index.gitContext": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Add each file's recent commit messages (up to 5 from the last 30 days) to the index, to help match tasks to code. Only the first line of each message is kept. Needs `git`; skipped if it isn't installed or the folder isn't a git repository."
         }
       }
     },

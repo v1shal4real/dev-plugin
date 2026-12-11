@@ -28,4 +28,5 @@ export const SETTING_KEYS = {
   indexMaxFiles: 'index.maxFiles',
   indexMaxFileSizeKB: 'index.maxFileSizeKB',
   indexExclude: 'index.exclude',
+  indexGitContext: 'index.gitContext',
 } as const;

@@ -79,6 +79,8 @@ Newly imported tasks are all **Not Mapped**. The view updates as soon as you imp
 
 Symbols are read with [tree-sitter](https://tree-sitter.github.io/) (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.py`, `.pyi`). For each one the index keeps its name, kind (function, class, method, interface, type, variable), whether it is exported, its first and last line, and a one-line signature without the body, e.g. `async find(id: string): Promise<User>`. Class members are named `Class.member`. Top-level variables are kept only when exported (or when they hold a function), and variable signatures leave out the value, so constants such as URLs or keys are never copied into the index. For other languages (Go, Java, C#, Rust, …) Task Mapper asks VS Code for the file's symbols, so whatever language extensions you have installed (e.g. the Go extension) fill them in. It waits up to 5 seconds per file. Documents and data files (`.md`, `.json`, `.yaml`, `.html`, `.css` and similar) are not sent to language extensions. Files with no symbols either way are kept by path only, so the mapper still sees them.
 
+If `taskMapper.index.gitContext` is on (the default), Re-index also adds each file's recent commit messages: up to 5 per file from the last 30 days, newest first, first line only. It runs one `git log` per workspace folder. If git isn't installed, the folder isn't a git repository or the workspace isn't trusted, that folder is skipped and the summary says why.
+
 For Python, module-level functions, classes, variables and `type` aliases are read, plus each class's methods, nested classes and class attributes. Python has no `export`, so a symbol counts as exported when the module's `__all__` lists it or, without `__all__`, when its name doesn't start with `_`. Overloads and property getter/setter pairs become one symbol. Dunder variables (`__all__`, `__version__`) and code under top-level `if`/`try` blocks are skipped.
 
 Left out of the index:
@@ -94,12 +96,13 @@ Indexing stops at `taskMapper.index.maxFiles` and warns you; add excludes rather
 
 ## Settings
 
-| Setting                          | Values                | Default     | What it does                                                               |
-| -------------------------------- | --------------------- | ----------- | -------------------------------------------------------------------------- |
-| `taskMapper.role`                | `developer`, `leader` | `developer` | Only a leader can run **Task Mapper: Create Board**. Set in User settings. |
-| `taskMapper.index.maxFiles`      | number                | `5000`      | Stop indexing after this many files                                        |
-| `taskMapper.index.maxFileSizeKB` | number                | `1024`      | Skip files larger than this                                                |
-| `taskMapper.index.exclude`       | list of patterns      | `[]`        | Extra paths to skip, written like `.gitignore` lines, e.g. `generated/`    |
+| Setting                          | Values                | Default     | What it does                                                                |
+| -------------------------------- | --------------------- | ----------- | --------------------------------------------------------------------------- |
+| `taskMapper.role`                | `developer`, `leader` | `developer` | Only a leader can run **Task Mapper: Create Board**. Set in User settings.  |
+| `taskMapper.index.maxFiles`      | number                | `5000`      | Stop indexing after this many files                                         |
+| `taskMapper.index.maxFileSizeKB` | number                | `1024`      | Skip files larger than this                                                 |
+| `taskMapper.index.exclude`       | list of patterns      | `[]`        | Extra paths to skip, written like `.gitignore` lines, e.g. `generated/`     |
+| `taskMapper.index.gitContext`    | `true`, `false`       | `true`      | Add each file's recent commit messages (up to 5, last 30 days) to the index |
 
 ## Project structure
 

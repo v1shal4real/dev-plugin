@@ -21,3 +21,12 @@ export {
   toCodeSymbols,
 } from './documentSymbols';
 export { MAX_SIGNATURE_LENGTH } from './symbolHelpers';
+export {
+  DEFAULT_GIT_CONTEXT,
+  MAX_COMMIT_MESSAGE_LENGTH,
+  attachGitContext,
+  describeGitContext,
+  parseGitLog,
+  readGitContext,
+} from './gitContext';
+export type { GitContext, GitContextOptions } from './gitContext';
