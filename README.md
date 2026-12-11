@@ -96,6 +96,10 @@ Left out of the index:
 
 Indexing stops at `taskMapper.index.maxFiles` and warns you; add excludes rather than raising the limit for a very large repo.
 
+## Mapping
+
+Mapping is being built. Its first step is in place: before anything is sent to the LLM, Task Mapper picks a shortlist of likely files for each task, on your machine (`src/mapper/shortlist.ts`). It matches the words in the task's title, expected outcome, acceptance criteria and notes against file and folder names, symbol names and signatures, and recent commit messages. Words in the title count for more. A word also matches words that start the same way (`auth` finds `authentication`) and words for the same area of code, so a task about logging in finds `auth/`, `session.ts` or `verifyPassword`. Words found all over the codebase count for less than rare ones. Each task gets at most 25 files; only those files' paths and symbols go into the prompt, never their contents.
+
 ## Settings
 
 | Setting                          | Values                | Default     | What it does                                                                |
