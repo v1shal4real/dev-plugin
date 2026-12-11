@@ -13,8 +13,9 @@ export interface ReindexResult {
 
 /**
  * Rebuilds the CodeIndex. For now it lists the files worth indexing (honouring
- * .gitignore, the built-in excludes and the index settings) and reads the symbols
- * of the TypeScript and JavaScript ones; caching comes in a later story.
+ * .gitignore, the built-in excludes and the index settings) and reads their symbols:
+ * with tree-sitter, else VS Code's symbol providers, else path only. Caching comes
+ * in a later story.
  */
 export async function reindex(extractor: SymbolExtractor): Promise<ReindexResult | undefined> {
   const log = getLogger();
@@ -36,13 +37,16 @@ export async function reindex(extractor: SymbolExtractor): Promise<ReindexResult
       progress.report({ message: 'Finding files…' });
       const walk = await walkWorkspace(folders, settings, token);
       let reported = 0;
-      const symbols = await extractSymbols(walk.files, extractor, token, (done, total) => {
-        const percent = Math.floor((done / total) * 100);
-        progress.report({
-          message: `Reading symbols (${done}/${total})…`,
-          increment: percent - reported,
-        });
-        reported = percent;
+      const symbols = await extractSymbols(walk.files, extractor, {
+        token,
+        onProgress: (done, total) => {
+          const percent = Math.floor((done / total) * 100);
+          progress.report({
+            message: `Reading symbols (${done}/${total})…`,
+            increment: percent - reported,
+          });
+          reported = percent;
+        },
       });
       return { walk, symbols };
     },
@@ -51,7 +55,10 @@ export async function reindex(extractor: SymbolExtractor): Promise<ReindexResult
   const summary = `${describeWalk(result.walk)} ${describeSymbols(result.symbols)}`;
   log.info(`${summary} (${Date.now() - started} ms)`);
   for (const { path, error } of result.symbols.failed) {
-    log.warn(`Could not read symbols from ${path}: ${error}`);
+    log.warn(`Could not read ${path}: ${error}`);
+  }
+  for (const { path, error } of result.symbols.warnings) {
+    log.warn(`Fell back to a simpler way of reading ${path}: ${error}`);
   }
   if (result.walk.truncated) {
     void vscode.window.showWarningMessage(

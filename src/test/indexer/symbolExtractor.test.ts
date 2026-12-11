@@ -310,7 +310,7 @@ suite('Symbol extractor', () => {
     assert.deepStrictEqual(outline(symbols), expected);
   });
 
-  test('extractSymbols reads every supported walked file and counts the rest', async () => {
+  test('extractSymbols reads every walked file and keeps the rest by path', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'task-mapper-symbols-'));
     const write = (file: string, text: string) => {
       fs.writeFileSync(path.join(root, file), text);
@@ -321,28 +321,32 @@ suite('Symbol extractor', () => {
       write('a.ts', 'export function a() {}\nexport class B { c() {} }\n'),
       write('b.js', 'function d() {}\n'),
       write('notes.md', '# Notes\n'),
-      write('main.go', 'package main\n'),
+      write('main.go', 'package main\n'), // no Go extension in the test host
       { uri: vscode.Uri.file(path.join(root, 'gone.ts')), path: 'gone.ts', size: 0 },
     ];
 
     const seen: number[] = [];
-    const result = await extractSymbols(files, extractor, undefined, (done) => seen.push(done));
+    const result = await extractSymbols(files, extractor, {
+      onProgress: (done) => seen.push(done),
+      providerTimeoutMs: 2000,
+    });
     assert.deepStrictEqual(
-      result.files.map((f) => [f.path, f.language, f.symbols.map((s) => s.name)]),
+      result.files.map((f) => [f.path, f.language, f.source, f.symbols.map((s) => s.name)]),
       [
-        ['a.ts', 'typescript', ['a', 'B', 'B.c']],
-        ['b.js', 'javascript', ['d']],
+        ['a.ts', 'typescript', 'tree-sitter', ['a', 'B', 'B.c']],
+        ['b.js', 'javascript', 'tree-sitter', ['d']],
+        ['notes.md', 'md', 'none', []],
+        ['main.go', 'go', 'none', []],
       ],
     );
-    assert.strictEqual(result.unsupported, 2);
     assert.deepStrictEqual(
       result.failed.map((f) => f.path),
       ['gone.ts'],
     );
-    assert.deepStrictEqual(seen, [1, 2, 3]);
+    assert.deepStrictEqual(seen, [1, 2, 3, 4, 5]);
     assert.strictEqual(
       describeSymbols(result),
-      'Read 4 symbols from 2 files. 2 files have no symbol support yet. 1 file could not be read.',
+      'Read 4 symbols from 2 files. 2 files have no symbols and are kept by path only. 1 file could not be read.',
     );
   });
 
@@ -350,7 +354,7 @@ suite('Symbol extractor', () => {
     const source = new vscode.CancellationTokenSource();
     source.cancel();
     const file = { uri: vscode.Uri.file('/nowhere/a.ts'), path: 'a.ts', size: 0 };
-    const result = await extractSymbols([file], extractor, source.token);
+    const result = await extractSymbols([file], extractor, { token: source.token });
     assert.ok(result.cancelled);
     assert.strictEqual(result.files.length, 0);
     assert.strictEqual(
