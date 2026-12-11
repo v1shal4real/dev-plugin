@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { Language, Parser } from 'web-tree-sitter';
 import type { Node } from 'web-tree-sitter';
 import type { CodeSymbol } from '../models';
+import { mayHaveDocumentSymbols, readDocumentSymbols } from './documentSymbols';
 import { collectPythonSymbols } from './pythonSymbols';
 import { collectTypeScriptSymbols } from './typescriptSymbols';
 import type { WalkedFile } from './fileWalker';
@@ -134,69 +135,128 @@ export class SymbolExtractor implements vscode.Disposable {
   }
 }
 
+/** Where a file's symbols came from: our grammars, a VS Code language extension, or nowhere. */
+export type SymbolSource = 'tree-sitter' | 'vscode' | 'none';
+
 /** The symbols read from one file. */
 export interface FileSymbols {
   path: string;
+  /** e.g. `typescript`, `python`, or VS Code's language ID such as `go`. */
   language: string;
   symbols: CodeSymbol[];
+  /** `none` means the file is kept by path only. */
+  source: SymbolSource;
 }
 
 export interface ExtractResult {
-  /** Files in a supported language, in walk order. */
+  /** Every walked file that could be read, in walk order, with or without symbols. */
   files: FileSymbols[];
-  /** Files in a language with no symbol support yet; they are kept by path only. */
-  unsupported: number;
-  /** Supported files that could not be read or parsed, with the reason. */
+  /** Files that could not be read at all; they are left out of `files`. */
   failed: { path: string; error: string }[];
+  /** Problems that made a file fall back to the next way of reading it. */
+  warnings: { path: string; error: string }[];
   /** True if cancelled; `files` holds what was read until then. */
   cancelled: boolean;
 }
 
+export interface ExtractOptions {
+  token?: vscode.CancellationToken;
+  /** Called after each file. */
+  onProgress?: (done: number, total: number) => void;
+  /** Ask VS Code's language extensions for files our grammars can't read. Default true. */
+  useLanguageServers?: boolean;
+  /** How long to wait for a language extension per file. */
+  providerTimeoutMs?: number;
+}
+
+/** A language name for a file kept by path only: its extension, e.g. `md`. */
+function pathOnlyLanguage(path: string): string {
+  const name = path.slice(path.lastIndexOf('/') + 1);
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? name.slice(dot + 1).toLowerCase() : 'plaintext';
+}
+
 /**
- * Reads the symbols of every walked file the extractor supports (spec: UC2 step 2).
- * One unreadable file does not stop the rest. `onProgress` is called after each file.
+ * Reads the symbols of every walked file (spec: UC2 step 2): with tree-sitter when we
+ * ship a grammar for the language, otherwise with VS Code's document symbol provider
+ * (whatever language extensions are installed), otherwise the file is kept by path
+ * only. One unreadable file does not stop the rest.
  */
 export async function extractSymbols(
   files: readonly WalkedFile[],
   extractor: SymbolExtractor,
-  token?: vscode.CancellationToken,
-  onProgress?: (done: number, total: number) => void,
+  options: ExtractOptions = {},
 ): Promise<ExtractResult> {
-  const result: ExtractResult = { files: [], unsupported: 0, failed: [], cancelled: false };
-  const supported = files.filter((file) => extractor.supports(file.path));
-  result.unsupported = files.length - supported.length;
-
+  const { token, onProgress, useLanguageServers = true, providerTimeoutMs } = options;
+  const result: ExtractResult = { files: [], failed: [], warnings: [], cancelled: false };
   const decoder = new TextDecoder();
-  for (const [index, file] of supported.entries()) {
+
+  for (const [index, file] of files.entries()) {
     if (token?.isCancellationRequested) {
       result.cancelled = true;
       break;
     }
-    try {
-      const text = decoder.decode(await vscode.workspace.fs.readFile(file.uri));
-      const symbols = (await extractor.extract(file.path, text)) ?? [];
-      result.files.push({ path: file.path, language: symbolLanguage(file.path) ?? '', symbols });
-    } catch (error) {
-      result.failed.push({ path: file.path, error: String(error) });
+    const entry = await readFile(file);
+    if (entry) {
+      result.files.push(entry);
     }
-    onProgress?.(index + 1, supported.length);
+    onProgress?.(index + 1, files.length);
   }
   return result;
+
+  async function readFile(file: WalkedFile): Promise<FileSymbols | undefined> {
+    if (extractor.supports(file.path)) {
+      let text: string;
+      try {
+        text = decoder.decode(await vscode.workspace.fs.readFile(file.uri));
+      } catch (error) {
+        result.failed.push({ path: file.path, error: String(error) });
+        return undefined;
+      }
+      try {
+        const symbols = (await extractor.extract(file.path, text)) ?? [];
+        const language = symbolLanguage(file.path) ?? pathOnlyLanguage(file.path);
+        return { path: file.path, language, symbols, source: 'tree-sitter' };
+      } catch (error) {
+        result.warnings.push({ path: file.path, error: String(error) });
+      }
+    }
+    if (useLanguageServers && mayHaveDocumentSymbols(file.path)) {
+      try {
+        const found = await readDocumentSymbols(file.uri, providerTimeoutMs);
+        if (found) {
+          return { path: file.path, ...found, source: 'vscode' };
+        }
+      } catch (error) {
+        result.warnings.push({ path: file.path, error: String(error) });
+      }
+    }
+    return { path: file.path, language: pathOnlyLanguage(file.path), symbols: [], source: 'none' };
+  }
 }
 
-/** One line for an extraction, e.g. "Read 310 symbols from 35 files. 7 files have no symbol support yet." */
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * One line for an extraction, e.g. "Read 310 symbols from 35 files (5 through VS Code).
+ * 7 files have no symbols and are kept by path only."
+ */
 export function describeSymbols(result: ExtractResult): string {
-  const symbols = result.files.reduce((sum, file) => sum + file.symbols.length, 0);
-  const read = result.files.length;
-  let text = `Read ${symbols} ${symbols === 1 ? 'symbol' : 'symbols'} from ${read} ${read === 1 ? 'file' : 'files'}`;
+  const withSymbols = result.files.filter((file) => file.source !== 'none');
+  const symbols = withSymbols.reduce((sum, file) => sum + file.symbols.length, 0);
+  const fromVsCode = withSymbols.filter((file) => file.source === 'vscode').length;
+
+  let text = `Read ${plural(symbols, 'symbol', 'symbols')} from ${plural(withSymbols.length, 'file', 'files')}`;
+  if (fromVsCode > 0) {
+    text += ` (${fromVsCode} through VS Code)`;
+  }
   text += result.cancelled ? ' before indexing was cancelled.' : '.';
-  if (result.unsupported > 0) {
-    const n = result.unsupported;
-    text += ` ${n} ${n === 1 ? 'file has' : 'files have'} no symbol support yet.`;
+  const pathOnly = result.files.length - withSymbols.length;
+  if (pathOnly > 0) {
+    text += ` ${plural(pathOnly, 'file has', 'files have')} no symbols and ${pathOnly === 1 ? 'is' : 'are'} kept by path only.`;
   }
   if (result.failed.length > 0) {
-    const n = result.failed.length;
-    text += ` ${n} ${n === 1 ? 'file' : 'files'} could not be read.`;
+    text += ` ${plural(result.failed.length, 'file', 'files')} could not be read.`;
   }
   return text;
 }

@@ -13,5 +13,11 @@ export {
   extractSymbols,
   symbolLanguage,
 } from './symbolExtractor';
-export type { ExtractResult, FileSymbols } from './symbolExtractor';
+export type { ExtractOptions, ExtractResult, FileSymbols, SymbolSource } from './symbolExtractor';
+export {
+  DEFAULT_PROVIDER_TIMEOUT_MS,
+  mayHaveDocumentSymbols,
+  readDocumentSymbols,
+  toCodeSymbols,
+} from './documentSymbols';
 export { MAX_SIGNATURE_LENGTH } from './symbolHelpers';
