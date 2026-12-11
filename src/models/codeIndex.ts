@@ -28,3 +28,11 @@ export interface CodeSymbol {
   /** The declaration on one line without its body, e.g. `function add(a: number, b: number): number`. Shortened if long. */
   signature?: string;
 }
+
+/** A commit that touched a file (spec: Appendix A, `IndexedFile.recentCommits`). */
+export interface RecentCommit {
+  /** The first line of the commit message. */
+  message: string;
+  /** When it was committed, ISO 8601. */
+  date: string;
+}

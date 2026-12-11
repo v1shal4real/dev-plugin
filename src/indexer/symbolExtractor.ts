@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { Language, Parser } from 'web-tree-sitter';
 import type { Node } from 'web-tree-sitter';
-import type { CodeSymbol } from '../models';
+import type { CodeSymbol, RecentCommit } from '../models';
 import { mayHaveDocumentSymbols, readDocumentSymbols } from './documentSymbols';
 import { collectPythonSymbols } from './pythonSymbols';
 import { collectTypeScriptSymbols } from './typescriptSymbols';
@@ -146,6 +146,8 @@ export interface FileSymbols {
   symbols: CodeSymbol[];
   /** `none` means the file is kept by path only. */
   source: SymbolSource;
+  /** The latest commits that touched the file, newest first, when git context is on. */
+  recentCommits?: RecentCommit[];
 }
 
 export interface ExtractResult {
