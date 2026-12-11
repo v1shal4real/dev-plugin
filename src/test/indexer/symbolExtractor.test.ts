@@ -315,14 +315,19 @@ suite('Symbol extractor', () => {
     const write = (file: string, text: string) => {
       fs.writeFileSync(path.join(root, file), text);
       const uri = vscode.Uri.file(path.join(root, file));
-      return { uri, path: file, size: text.length };
+      return { uri, path: file, size: text.length, contentHash: '' };
     };
     const files = [
       write('a.ts', 'export function a() {}\nexport class B { c() {} }\n'),
       write('b.js', 'function d() {}\n'),
       write('notes.md', '# Notes\n'),
       write('main.go', 'package main\n'), // no Go extension in the test host
-      { uri: vscode.Uri.file(path.join(root, 'gone.ts')), path: 'gone.ts', size: 0 },
+      {
+        uri: vscode.Uri.file(path.join(root, 'gone.ts')),
+        path: 'gone.ts',
+        size: 0,
+        contentHash: '',
+      },
     ];
 
     const seen: number[] = [];
@@ -353,7 +358,7 @@ suite('Symbol extractor', () => {
   test('extractSymbols stops when cancelled', async () => {
     const source = new vscode.CancellationTokenSource();
     source.cancel();
-    const file = { uri: vscode.Uri.file('/nowhere/a.ts'), path: 'a.ts', size: 0 };
+    const file = { uri: vscode.Uri.file('/nowhere/a.ts'), path: 'a.ts', size: 0, contentHash: '' };
     const result = await extractSymbols([file], extractor, { token: source.token });
     assert.ok(result.cancelled);
     assert.strictEqual(result.files.length, 0);

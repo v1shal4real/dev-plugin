@@ -3,7 +3,7 @@
  *
  * Walks the workspace, honours .gitignore and size limits, extracts symbols with tree-sitter and caches the CodeIndex.
  */
-export { describeWalk, walkWorkspace } from './fileWalker';
+export { describeWalk, hashContent, walkWorkspace } from './fileWalker';
 export type { WalkResult, WalkedFile } from './fileWalker';
 export { fileExclusion, folderExclusion, isSecretFile, looksBinary } from './excludes';
 export type { SkipReason } from './excludes';
@@ -30,3 +30,6 @@ export {
   readGitContext,
 } from './gitContext';
 export type { GitContext, GitContextOptions } from './gitContext';
+export { INDEX_FILE_NAME, INDEX_FORMAT, IndexCache } from './indexCache';
+export { buildIndex, describeCacheUse } from './buildIndex';
+export type { BuildIndexOptions, BuildIndexResult } from './buildIndex';

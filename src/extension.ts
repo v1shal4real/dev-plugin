@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { registerCommands } from './commands';
-import { SymbolExtractor } from './indexer';
+import { IndexCache, SymbolExtractor } from './indexer';
 import { createLogger, getLogger } from './logger';
 import { getRole, onDidChangeRole } from './settings';
 import { BoardStore, TaskStore } from './store';
@@ -22,12 +22,14 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.Uri.joinPath(context.extensionUri, 'dist', 'grammars'),
   );
   context.subscriptions.push(boards, tasks, symbols);
+  const version = context.extension.packageJSON.version as string;
+  // Kept in this workspace's own storage, so each repo has its own index.
+  const indexCache = new IndexCache(context.storageUri, version);
 
   registerViews(context, { boards, tasks });
-  registerCommands(context, { boards, tasks, symbols });
+  registerCommands(context, { boards, tasks, symbols, indexCache });
   context.subscriptions.push(onDidChangeRole((role) => log.info(`Role changed to ${role}.`)));
 
-  const version = context.extension.packageJSON.version as string;
   log.info(`Task Mapper v${version} activated (VS Code ${vscode.version}). Role: ${getRole()}.`);
 }
 

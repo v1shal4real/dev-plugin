@@ -16,4 +16,11 @@ export {
 } from './task';
 export type { Task, TaskChanges, TaskStatus } from './task';
 export { SYMBOL_KINDS } from './codeIndex';
-export type { CodeSymbol, RecentCommit, SymbolKind } from './codeIndex';
+export type {
+  CodeIndex,
+  CodeSymbol,
+  IndexedFile,
+  RecentCommit,
+  SymbolKind,
+  SymbolSource,
+} from './codeIndex';
