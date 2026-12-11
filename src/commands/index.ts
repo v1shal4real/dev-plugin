@@ -6,6 +6,7 @@
 import * as vscode from 'vscode';
 import { COMMAND_IDS } from '../constants';
 import type { CommandId } from '../constants';
+import type { SymbolExtractor } from '../indexer';
 import type { BoardStore, TaskStore } from '../store';
 import { createBoard } from './createBoard';
 import { importTasks } from './importTasks';
@@ -19,6 +20,8 @@ import { viewSuggestion } from './viewSuggestion';
 export interface CommandServices {
   boards: BoardStore;
   tasks: TaskStore;
+  /** Reads code symbols for Re-index Workspace. */
+  symbols: SymbolExtractor;
 }
 
 /** Every command ID must have exactly one handler here. */
@@ -31,7 +34,7 @@ function handlersFor(services: CommandServices): Record<CommandId, (...args: nev
       ),
     [COMMAND_IDS.switchBoard]: () => switchBoard(services),
     [COMMAND_IDS.mapTasks]: mapTasks,
-    [COMMAND_IDS.reindex]: reindex,
+    [COMMAND_IDS.reindex]: () => reindex(services.symbols),
     [COMMAND_IDS.openTarget]: openTarget,
     [COMMAND_IDS.viewSuggestion]: viewSuggestion,
   };

@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { registerCommands } from './commands';
+import { SymbolExtractor } from './indexer';
 import { createLogger, getLogger } from './logger';
 import { getRole, onDidChangeRole } from './settings';
 import { BoardStore, TaskStore } from './store';
@@ -16,10 +17,14 @@ export function activate(context: vscode.ExtensionContext): void {
   // Boards are kept per workspace, so each repo has its own boards.
   const boards = new BoardStore(context.workspaceState);
   const tasks = new TaskStore(context.workspaceState, boards);
-  context.subscriptions.push(boards, tasks);
+  // Grammars are copied into dist/grammars by esbuild.js.
+  const symbols = new SymbolExtractor(
+    vscode.Uri.joinPath(context.extensionUri, 'dist', 'grammars'),
+  );
+  context.subscriptions.push(boards, tasks, symbols);
 
   registerViews(context, { boards, tasks });
-  registerCommands(context, { boards, tasks });
+  registerCommands(context, { boards, tasks, symbols });
   context.subscriptions.push(onDidChangeRole((role) => log.info(`Role changed to ${role}.`)));
 
   const version = context.extension.packageJSON.version as string;
