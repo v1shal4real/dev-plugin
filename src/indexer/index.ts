@@ -14,4 +14,4 @@ export {
   symbolLanguage,
 } from './symbolExtractor';
 export type { ExtractResult, FileSymbols } from './symbolExtractor';
-export { MAX_SIGNATURE_LENGTH } from './typescriptSymbols';
+export { MAX_SIGNATURE_LENGTH } from './symbolHelpers';
