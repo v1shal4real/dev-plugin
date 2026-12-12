@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { ApiKeyStore, LlmClient } from './ai';
 import { registerCommands } from './commands';
 import { IndexCache, SymbolExtractor } from './indexer';
 import { createLogger, getLogger } from './logger';
@@ -25,9 +26,13 @@ export function activate(context: vscode.ExtensionContext): void {
   const version = context.extension.packageJSON.version as string;
   // Kept in this workspace's own storage, so each repo has its own index.
   const indexCache = new IndexCache(context.storageUri, version);
+  // API keys live in the OS keychain through SecretStorage, shared by all workspaces.
+  const apiKeys = new ApiKeyStore(context.secrets);
+  const llm = new LlmClient(apiKeys);
+  context.subscriptions.push(llm);
 
   registerViews(context, { boards, tasks });
-  registerCommands(context, { boards, tasks, symbols, indexCache });
+  registerCommands(context, { boards, tasks, symbols, indexCache, apiKeys, llm });
   context.subscriptions.push(onDidChangeRole((role) => log.info(`Role changed to ${role}.`)));
 
   log.info(`Task Mapper v${version} activated (VS Code ${vscode.version}). Role: ${getRole()}.`);

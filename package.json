@@ -66,6 +66,24 @@
           "type": "boolean",
           "default": true,
           "markdownDescription": "Add each file's recent commit messages (up to 5 from the last 30 days) to the index, to help match tasks to code. Only the first line of each message is kept. Needs `git`; skipped if it isn't installed or the folder isn't a git repository."
+        },
+        "taskMapper.llm.provider": {
+          "type": "string",
+          "enum": [
+            "anthropic"
+          ],
+          "default": "anthropic",
+          "scope": "application",
+          "enumDescriptions": [
+            "Claude, through the Anthropic API."
+          ],
+          "markdownDescription": "Which AI service maps tasks to code. Its API key is kept in your OS keychain: run **Task Mapper: Set API Key**. Only task text, file paths and symbol names are sent, never file contents."
+        },
+        "taskMapper.llm.model": {
+          "type": "string",
+          "default": "claude-opus-5-5",
+          "scope": "application",
+          "markdownDescription": "Model name sent to the provider, e.g. `claude-opus-5-5` or `claude-sonnet-5-5`. Leave empty for the provider's default."
         }
       }
     },
@@ -103,6 +121,21 @@
       {
         "command": "taskMapper.viewSuggestion",
         "title": "View Suggestion",
+        "category": "Task Mapper"
+      },
+      {
+        "command": "taskMapper.setApiKey",
+        "title": "Set API Key",
+        "category": "Task Mapper"
+      },
+      {
+        "command": "taskMapper.clearApiKey",
+        "title": "Clear API Key",
+        "category": "Task Mapper"
+      },
+      {
+        "command": "taskMapper.checkAiConnection",
+        "title": "Check AI Connection",
         "category": "Task Mapper"
       }
     ],
@@ -183,6 +216,7 @@
     "serialize-javascript": "^7.0.6"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "ignore": "^7.0.17",
     "papaparse": "^5.7.1",
     "web-tree-sitter": "^0.27.2",

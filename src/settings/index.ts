@@ -7,6 +7,8 @@ import * as vscode from 'vscode';
 import { CONFIG_SECTION, SETTING_KEYS } from '../constants';
 import { DEFAULT_ROLE, isRole } from '../models';
 import type { Role } from '../models';
+import { isLlmProviderId } from '../ai/llmProvider';
+import type { LlmProviderId } from '../ai/llmProvider';
 
 const ROLE_SETTING = `${CONFIG_SECTION}.${SETTING_KEYS.role}`;
 
@@ -72,4 +74,24 @@ export function isGitContextEnabled(): boolean {
     vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(SETTING_KEYS.indexGitContext) !==
     false
   );
+}
+
+/** Which LLM to use for mapping, suggestions and progress (`taskMapper.llm.*`). */
+export interface LlmSettings {
+  provider: LlmProviderId;
+  /** Model name, or undefined to use the provider's default. */
+  model?: string;
+}
+
+export const DEFAULT_LLM_PROVIDER: LlmProviderId = 'anthropic';
+
+/** The LLM settings, with the default provider for a missing or unknown value. */
+export function getLlmSettings(): LlmSettings {
+  const config = vscode.workspace.getConfiguration(CONFIG_SECTION);
+  const provider = config.get<unknown>(SETTING_KEYS.llmProvider);
+  const model = config.get<unknown>(SETTING_KEYS.llmModel);
+  return {
+    provider: isLlmProviderId(provider) ? provider : DEFAULT_LLM_PROVIDER,
+    model: typeof model === 'string' && model.trim() !== '' ? model.trim() : undefined,
+  };
 }

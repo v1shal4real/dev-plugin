@@ -30,15 +30,18 @@ Install the recommended VS Code extensions (ESLint, Prettier) when prompted: fil
 
 Open the Command Palette (Cmd/Ctrl+Shift+P) and type **Task Mapper**. Commands marked _placeholder_ show a "coming soon" notification for now.
 
-| Command            | Who         | Will do                                                                                                        |
-| ------------------ | ----------- | -------------------------------------------------------------------------------------------------------------- |
-| Import Tasks       | Everyone    | Read a CSV or Excel task file into the active work board and report what was saved and which rows were skipped |
-| Create Board       | Leader only | Create a named work board (e.g. "Sprint 12"), make it active, then pick a task file to import into it          |
-| Switch Board       | Everyone    | Choose the active work board: the one imports go into and the sidebar shows                                    |
-| Map Tasks to Code  | Everyone    | Find the files, symbols and lines each task touches (placeholder)                                              |
-| Re-index Workspace | Everyone    | Build the code index (files, symbols, recent commits), reading only files changed since the last run           |
-| Open Target        | Everyone    | Open a task's target file at the right line (placeholder)                                                      |
-| View Suggestion    | Everyone    | Show the AI-suggested fix in a side-by-side diff (placeholder)                                                 |
+| Command             | Who         | Will do                                                                                                              |
+| ------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| Import Tasks        | Everyone    | Read a CSV or Excel task file into the active work board and report what was saved and which rows were skipped       |
+| Create Board        | Leader only | Create a named work board (e.g. "Sprint 12"), make it active, then pick a task file to import into it                |
+| Switch Board        | Everyone    | Choose the active work board: the one imports go into and the sidebar shows                                          |
+| Map Tasks to Code   | Everyone    | Find the files, symbols and lines each task touches (placeholder)                                                    |
+| Re-index Workspace  | Everyone    | Build the code index (files, symbols, recent commits), reading only files changed since the last run                 |
+| Open Target         | Everyone    | Open a task's target file at the right line (placeholder)                                                            |
+| View Suggestion     | Everyone    | Show the AI-suggested fix in a side-by-side diff (placeholder)                                                       |
+| Set API Key         | Everyone    | Save the API key for the AI service chosen in `taskMapper.llm.provider`. It goes into your OS keychain, not settings |
+| Clear API Key       | Everyone    | Remove the stored API key                                                                                            |
+| Check AI Connection | Everyone    | Send one tiny test request (no code, no tasks) and say which model answered, or what went wrong                      |
 
 ## Task files
 
@@ -100,15 +103,23 @@ Indexing stops at `taskMapper.index.maxFiles` and warns you; add excludes rather
 
 Mapping is being built. Its first step is in place: before anything is sent to the LLM, Task Mapper picks a shortlist of likely files for each task, on your machine (`src/mapper/shortlist.ts`). It matches the words in the task's title, expected outcome, acceptance criteria and notes against file and folder names, symbol names and signatures, and recent commit messages. Words in the title count for more. A word also matches words that start the same way (`auth` finds `authentication`) and words for the same area of code, so a task about logging in finds `auth/`, `session.ts` or `verifyPassword`. Words found all over the codebase count for less than rare ones. Each task gets at most 25 files; only those files' paths and symbols go into the prompt, never their contents.
 
+### AI service
+
+Mapping uses Claude through the Anthropic API (`src/ai/`). The first time Task Mapper needs it, it asks for your API key (create one at https://platform.claude.com/settings/keys) and keeps it in your OS keychain through VS Code's secret storage, never in `settings.json` or the repo. Run **Task Mapper: Check AI Connection** to test the key; **Set API Key** and **Clear API Key** change or remove it.
+
+The default model is `claude-opus-5-5`; change it with `taskMapper.llm.model`. Requests ask for JSON in a fixed shape, so replies can be checked. If the model declines a request on safety grounds, the API retries it on another model by itself. Rate limits and dropped connections get two quick retries. All other code talks to one `LlmProvider` interface, so a second provider (e.g. OpenAI) can be added later without changing the mapper.
+
 ## Settings
 
-| Setting                          | Values                | Default     | What it does                                                                |
-| -------------------------------- | --------------------- | ----------- | --------------------------------------------------------------------------- |
-| `taskMapper.role`                | `developer`, `leader` | `developer` | Only a leader can run **Task Mapper: Create Board**. Set in User settings.  |
-| `taskMapper.index.maxFiles`      | number                | `5000`      | Stop indexing after this many files                                         |
-| `taskMapper.index.maxFileSizeKB` | number                | `1024`      | Skip files larger than this                                                 |
-| `taskMapper.index.exclude`       | list of patterns      | `[]`        | Extra paths to skip, written like `.gitignore` lines, e.g. `generated/`     |
-| `taskMapper.index.gitContext`    | `true`, `false`       | `true`      | Add each file's recent commit messages (up to 5, last 30 days) to the index |
+| Setting                          | Values                | Default           | What it does                                                                |
+| -------------------------------- | --------------------- | ----------------- | --------------------------------------------------------------------------- |
+| `taskMapper.role`                | `developer`, `leader` | `developer`       | Only a leader can run **Task Mapper: Create Board**. Set in User settings.  |
+| `taskMapper.index.maxFiles`      | number                | `5000`            | Stop indexing after this many files                                         |
+| `taskMapper.index.maxFileSizeKB` | number                | `1024`            | Skip files larger than this                                                 |
+| `taskMapper.index.exclude`       | list of patterns      | `[]`              | Extra paths to skip, written like `.gitignore` lines, e.g. `generated/`     |
+| `taskMapper.index.gitContext`    | `true`, `false`       | `true`            | Add each file's recent commit messages (up to 5, last 30 days) to the index |
+| `taskMapper.llm.provider`        | `anthropic`           | `anthropic`       | Which AI service maps tasks to code                                         |
+| `taskMapper.llm.model`           | model name            | `claude-opus-5-5` | Model sent to the provider; empty means the provider's default              |
 
 ## Project structure
 
@@ -117,14 +128,14 @@ src/
   extension.ts   Entry point: activates the extension and wires modules together
   constants.ts   IDs shared with package.json (views, commands, settings)
   logger.ts      The "Task Mapper" Output channel
-  settings/      Typed access to taskMapper.* settings (role)
+  settings/      Typed access to taskMapper.* settings (role, index, LLM)
   commands/      Command palette handlers
   parser/        CSV / Excel task import
   indexer/       Workspace scan and symbol extraction (CodeIndex)
   mapper/        AI mapping of tasks to files, symbols and line ranges
   models/        Shared data types (no vscode imports)
   store/         Tasks, mappings, status and progress, persisted to extension storage
-  ai/            LLM provider interface and progress tracker
+  ai/            LLM provider interface, Anthropic provider, API keys (SecretStorage)
   views/         Sidebar tree, task modal, editor navigation, diff viewer
   watcher/       File change handling, stale detection, re-indexing
   mcp/           Optional localhost MCP server for AI agents

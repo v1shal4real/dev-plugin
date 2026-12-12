@@ -50,6 +50,12 @@ suite('Commands', () => {
     await vscode.commands.executeCommand(COMMAND_IDS.reindex);
   });
 
+  test('Clear API Key with no key stored just says so', async () => {
+    await vscode.commands.executeCommand(COMMAND_IDS.clearApiKey);
+  });
+
+  // Set API Key and Check AI Connection open an input box; they are tested in ai/llmClient.test.ts.
+
   // Commands that are still placeholders: they just show a "coming soon" notification.
 
   const built: string[] = [
@@ -57,6 +63,9 @@ suite('Commands', () => {
     COMMAND_IDS.createBoard,
     COMMAND_IDS.switchBoard,
     COMMAND_IDS.reindex,
+    COMMAND_IDS.setApiKey,
+    COMMAND_IDS.clearApiKey,
+    COMMAND_IDS.checkAiConnection,
   ];
   const placeholders = allIds.filter((id) => !built.includes(id));
   for (const id of placeholders) {
