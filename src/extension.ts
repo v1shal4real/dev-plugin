@@ -1,10 +1,10 @@
 import * as vscode from 'vscode';
-import { ApiKeyStore, LlmClient } from './ai';
+import { ApiKeyStore, CodeSharingConsent, LlmClient } from './ai';
 import { registerCommands } from './commands';
 import { IndexCache, SymbolExtractor } from './indexer';
 import { createLogger, getLogger } from './logger';
 import { getRole, onDidChangeRole } from './settings';
-import { BoardStore, TaskStore } from './store';
+import { BoardStore, MappingStore, TaskStore } from './store';
 import { registerViews } from './views';
 
 /**
@@ -18,11 +18,12 @@ export function activate(context: vscode.ExtensionContext): void {
   // Boards are kept per workspace, so each repo has its own boards.
   const boards = new BoardStore(context.workspaceState);
   const tasks = new TaskStore(context.workspaceState, boards);
+  const mappings = new MappingStore(context.workspaceState);
   // Grammars are copied into dist/grammars by esbuild.js.
   const symbols = new SymbolExtractor(
     vscode.Uri.joinPath(context.extensionUri, 'dist', 'grammars'),
   );
-  context.subscriptions.push(boards, tasks, symbols);
+  context.subscriptions.push(boards, tasks, mappings, symbols);
   const version = context.extension.packageJSON.version as string;
   // Kept in this workspace's own storage, so each repo has its own index.
   const indexCache = new IndexCache(context.storageUri, version);
@@ -32,7 +33,18 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(llm);
 
   registerViews(context, { boards, tasks });
-  registerCommands(context, { boards, tasks, symbols, indexCache, apiKeys, llm });
+  // Which services may receive code, remembered per workspace.
+  const codeSharing = new CodeSharingConsent(context.workspaceState);
+  registerCommands(context, {
+    boards,
+    tasks,
+    mappings,
+    symbols,
+    indexCache,
+    apiKeys,
+    llm,
+    codeSharing,
+  });
   context.subscriptions.push(onDidChangeRole((role) => log.info(`Role changed to ${role}.`)));
 
   log.info(`Task Mapper v${version} activated (VS Code ${vscode.version}). Role: ${getRole()}.`);

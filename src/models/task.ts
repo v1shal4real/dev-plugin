@@ -51,6 +51,8 @@ export interface Task {
   lastProgressNote?: string;
   /** ISO 8601. */
   lastProgressAt?: string;
+  /** Why the last mapping needs review or failed, in plain words. Cleared when mapped. */
+  mappingNote?: string;
 }
 
 /** Fields that can be changed on an existing task. ID, board and source row are fixed. */
@@ -80,6 +82,7 @@ export function isTask(value: unknown): value is Task {
     isOptionalString(task.assignee) &&
     isOptionalString(task.lastProgressNote) &&
     isOptionalString(task.lastProgressAt) &&
+    isOptionalString(task.mappingNote) &&
     (task.acceptanceCriteria === undefined ||
       (Array.isArray(task.acceptanceCriteria) &&
         task.acceptanceCriteria.every((c) => typeof c === 'string')))

@@ -30,19 +30,19 @@ Install the recommended VS Code extensions (ESLint, Prettier) when prompted: fil
 
 Open the Command Palette (Cmd/Ctrl+Shift+P) and type **Task Mapper**. Commands marked _placeholder_ show a "coming soon" notification for now.
 
-| Command             | Who         | Will do                                                                                                        |
-| ------------------- | ----------- | -------------------------------------------------------------------------------------------------------------- |
-| Import Tasks        | Everyone    | Read a CSV or Excel task file into the active work board and report what was saved and which rows were skipped |
-| Create Board        | Leader only | Create a named work board (e.g. "Sprint 12"), make it active, then pick a task file to import into it          |
-| Switch Board        | Everyone    | Choose the active work board: the one imports go into and the sidebar shows                                    |
-| Map Tasks to Code   | Everyone    | Find the files, symbols and lines each task touches (placeholder)                                              |
-| Re-index Workspace  | Everyone    | Build the code index (files, symbols, recent commits), reading only files changed since the last run           |
-| Open Target         | Everyone    | Open a task's target file at the right line (placeholder)                                                      |
-| View Suggestion     | Everyone    | Show the AI-suggested fix in a side-by-side diff (placeholder)                                                 |
-| Choose AI Service   | Everyone    | Pick the AI service, then the model, then paste its API key. Run it again any time to switch                   |
-| Set API Key         | Everyone    | Save or replace the API key for the AI service you chose. It goes into your OS keychain, not settings          |
-| Clear API Key       | Everyone    | Remove the stored API key                                                                                      |
-| Check AI Connection | Everyone    | Send one tiny test request (no code, no tasks) and say which model answered, or what went wrong                |
+| Command             | Who         | Will do                                                                                                             |
+| ------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| Import Tasks        | Everyone    | Read a CSV or Excel task file into the active work board and report what was saved and which rows were skipped      |
+| Create Board        | Leader only | Create a named work board (e.g. "Sprint 12"), make it active, then pick a task file to import into it               |
+| Switch Board        | Everyone    | Choose the active work board: the one imports go into and the sidebar shows                                         |
+| Map Tasks to Code   | Everyone    | Find the files, functions and lines each task touches, in batches; sets each task to Mapped, Needs Review or Failed |
+| Re-index Workspace  | Everyone    | Build the code index (files, symbols, recent commits), reading only files changed since the last run                |
+| Open Target         | Everyone    | Open a task's target file at the right line (placeholder)                                                           |
+| View Suggestion     | Everyone    | Show the AI-suggested fix in a side-by-side diff (placeholder)                                                      |
+| Choose AI Service   | Everyone    | Pick the AI service, then the model, then paste its API key. Run it again any time to switch                        |
+| Set API Key         | Everyone    | Save or replace the API key for the AI service you chose. It goes into your OS keychain, not settings               |
+| Clear API Key       | Everyone    | Remove the stored API key                                                                                           |
+| Check AI Connection | Everyone    | Send one tiny test request (no code, no tasks) and say which model answered, or what went wrong                     |
 
 ## Task files
 
@@ -75,7 +75,7 @@ Tasks live on work boards, saved per workspace so they survive reloads. One boar
 
 The **Tasks** view in the Task Mapper sidebar shows the active board, with its name beside the view title. Tasks are grouped under status headers (Not Mapped, Mapped, Done and so on) in workflow order, each with its task count; statuses with no tasks are left out. Each task shows its title, a status icon and label, and its row in the source file. Hover a task for its ID, expected outcome and number of acceptance criteria.
 
-Newly imported tasks are all **Not Mapped**. The view updates as soon as you import, switch boards or a task changes. With no board, or an empty one, it shows an **Import Tasks** button.
+Newly imported tasks are all **Not Mapped**. The wand button at the top of the view runs **Map Tasks to Code**, and right-clicking a task maps just that task. Hover a task that needs review or failed to see why. The view updates as soon as you import, switch boards or a task changes. With no board, or an empty one, it shows an **Import Tasks** button.
 
 ## Indexing
 
@@ -102,7 +102,9 @@ Indexing stops at `taskMapper.index.maxFiles` and warns you; add excludes rather
 
 ## Mapping
 
-Mapping is being built. Its first step is in place: before anything is sent to the LLM, Task Mapper picks a shortlist of likely files for each task, on your machine (`src/mapper/shortlist.ts`). It matches the words in the task's title, expected outcome, acceptance criteria and notes against file and folder names, symbol names and signatures, and recent commit messages. Words in the title count for more. A word also matches words that start the same way (`auth` finds `authentication`) and words for the same area of code, so a task about logging in finds `auth/`, `session.ts` or `verifyPassword`. Words found all over the codebase count for less than rare ones. Each task gets at most 25 files; only those files go into the prompt.
+Run **Task Mapper: Map Tasks to Code** (or the wand button on the Tasks view). It maps every task on the active board that is Not Mapped, Failed or Stale; if all are mapped already, it asks whether to map them all again. Right-click a task to map just that one. If there is no code index yet, it builds one first, and if no AI service is chosen yet, it asks for one.
+
+How it works, step by step: before anything is sent to the LLM, Task Mapper picks a shortlist of likely files for each task, on your machine (`src/mapper/shortlist.ts`). It matches the words in the task's title, expected outcome, acceptance criteria and notes against file and folder names, symbol names and signatures, and recent commit messages. Words in the title count for more. A word also matches words that start the same way (`auth` finds `authentication`) and words for the same area of code, so a task about logging in finds `auth/`, `session.ts` or `verifyPassword`. Words found all over the codebase count for less than rare ones. Each task gets at most 25 files; only those files go into the prompt.
 
 The second step builds the request for each batch of tasks (`src/mapper/prompt.ts`). It holds fixed instructions, then each task (id, title, expected outcome, acceptance criteria, notes) with its shortlisted files, then each of those files once: its path, its symbols (name, kind, line range and one-line declaration, up to 40 per file, with the ones a task matched first) and up to 3 recent commit messages. The model is told to use only the listed paths and symbols, to return up to 5 ranked targets per task, and to treat task text (and code) as data, not instructions.
 
@@ -117,6 +119,28 @@ The third step checks the AI's reply before anything is saved (`src/mapper/valid
 New code is checked too. A new function must go in a file that exists and must not exist there already; its line is the one the AI gave (if inside the file), otherwise the line after the function it should follow, otherwise the end of the file. A new file must not exist yet, must go in a folder that already has files, and can't look like a secret file. Each place that will use new code must be a real file (and function, if named); its line falls back to the function's first line.
 
 When something fails these checks for a reason the AI might explain (a function that isn't in the file, lines outside the file, a file or folder that doesn't exist, or a "used in" place that doesn't exist), Task Mapper asks the AI once more, in a short second request (`src/mapper/recheck.ts`). It sends each failed item with what the index really has there (the file's functions and length, or files and folders with similar names) and asks why it was added. For each one, the AI must **discard** it (no real reason), **fix** it (a small slip, such as a misspelled name or the wrong file), or say it's **new code** (a function that doesn't exist yet and should be added). Fixes are checked against the index again, so a wrong fix is still thrown away. What passes is kept with a lower confidence (three quarters of the first) and a **correction** flag recording what the AI first said, what was wrong and its reason, so the developer can see what happened. There is only one re-check per batch, and only when something failed; tidy-up drops (over the 5-target limit, repeats) are never sent back.
+
+### Batches, statuses and retries
+
+Tasks go to the AI in batches of 8 (`taskMapper.mapping.batchSize`, 1–20), one batch after another, with a progress notification you can cancel (`src/mapper/batch.ts`). Each batch is saved as soon as it is done, so a failure or a cancel keeps everything mapped so far. Above 50 tasks, Task Mapper first says how many requests and roughly how many tokens it will send, and asks before going on. Code sharing is asked about once per run, listing every file that might be sent.
+
+After a batch, each task gets a status:
+
+- **Mapped**: its best place is at least 50% sure, nothing was corrected and the AI asked nothing.
+- **Needs Review**: its best place is under 50% sure, a place was corrected on re-check, nothing was found, or the AI asked a question. The reason shows when you hover the task.
+- **Failed**: its batch failed after retries, or the AI skipped it twice. A notification offers **Retry** for just those tasks.
+
+A task that is already further along (To Do, In Development, …) gets its new mapping but keeps its status.
+
+When something goes wrong:
+
+- **Rate limit, busy service, server or network error:** retried up to 3 times, waiting 2, 4 and 8 seconds (or as long as the service asks, up to a minute), then the batch's tasks fail.
+- **A reply that isn't valid JSON:** asked once more for valid JSON, then the tasks fail.
+- **A request too long for the model, or an answer cut off:** the batch is split in two and each half is sent on its own.
+- **The AI skips a task:** it is sent once more on its own, then fails.
+- **No service, no key, a refused key, or Cancel:** the run stops. Tasks it didn't reach go back to their earlier status, and the error offers **Choose AI Service** or **Set API Key**.
+
+The Output panel logs each batch (what was checked, dropped and corrected, retries) and a summary, e.g. _"Mapped 6, Needs review 2, Failed 0 (2 requests, 14,200 tokens sent, 1,900 received)."_ Mappings are saved per board in workspace storage and survive reloads.
 
 ### Sending code
 
@@ -155,6 +179,7 @@ All other code talks to one `LlmProvider` interface (`src/ai/`), with two kinds 
 | `taskMapper.llm.model`           | model name                       | empty (asks on first use) | Model name, exactly as the service spells it                                                                                   |
 | `taskMapper.llm.baseUrl`         | address                          | empty                     | Address of an OpenAI-compatible service, e.g. `http://localhost:11434/v1` for Ollama. `https://` unless it is on your computer |
 | `taskMapper.llm.codeSharing`     | `off`, `onRequest`, `always`     | `onRequest`               | Whether code may be sent to the AI service. See [Sending code](#sending-code). A workspace setting can only make it stricter   |
+| `taskMapper.mapping.batchSize`   | 1 to 20                          | `8`                       | Tasks per mapping request                                                                                                      |
 
 ## Project structure
 
