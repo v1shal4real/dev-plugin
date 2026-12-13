@@ -81,7 +81,7 @@
             "Claude, through the Anthropic API.",
             "Any service with an OpenAI-style API (OpenAI, Gemini, Mistral, DeepSeek, Groq, OpenRouter, Ollama…). Set its address in `taskMapper.llm.baseUrl`."
           ],
-          "markdownDescription": "Which AI service maps tasks to code. Easiest to set with **Task Mapper: Choose AI Service**, which also asks for the model and key. The key is kept in your OS keychain, never here. Only task text, file paths and symbol names are sent, never file contents."
+          "markdownDescription": "Which AI service maps tasks to code. Easiest to set with **Task Mapper: Choose AI Service**, which also asks for the model and key. The key is kept in your OS keychain, never here. What else is sent depends on `taskMapper.llm.codeSharing`."
         },
         "taskMapper.llm.model": {
           "type": "string",
@@ -94,6 +94,22 @@
           "default": "",
           "scope": "application",
           "markdownDescription": "Address of the OpenAI-compatible service, up to but not including `/chat/completions`, e.g. `https://api.openai.com/v1` or `http://localhost:11434/v1` for Ollama. Only used when `taskMapper.llm.provider` is `openai-compatible`. Must be `https://` unless it is on this computer."
+        },
+        "taskMapper.llm.codeSharing": {
+          "type": "string",
+          "enum": [
+            "off",
+            "onRequest",
+            "always"
+          ],
+          "default": "onRequest",
+          "scope": "window",
+          "enumDescriptions": [
+            "Never send code: only task text, file paths, function names, line numbers, one-line declarations and commit messages. Suggestions are less exact.",
+            "Ask before code is first sent to a service: allow once, always for this workspace, or no.",
+            "Send code without asking."
+          ],
+          "markdownDescription": "Whether the code of the relevant files may be sent to the AI service, so it can point at exact lines and suggest changes from the real code. Only the parts that matter for the tasks are sent; secret files (`.env`, keys) never are. A service on this computer (e.g. Ollama) is not asked about, since nothing leaves the machine. A workspace setting can only make this stricter, so a team can turn it off for a repo, but a repo cannot turn it up."
         }
       }
     },

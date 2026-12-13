@@ -27,7 +27,62 @@ const TARGET: JsonSchema = {
   additionalProperties: false,
 };
 
-/** Reply to a mapping request: ranked targets and a brief per task. */
+/** A place that will use a piece of new code. */
+const USE: JsonSchema = {
+  type: 'object',
+  properties: {
+    path: { type: 'string', description: 'File path exactly as given in the file list.' },
+    symbol: { ...nullable('string'), description: 'Listed symbol there, or null.' },
+    line: { ...nullable('integer'), description: '1-based line, only when its code was shown.' },
+    call: { ...nullable('string'), description: 'The line of code that would use it, or null.' },
+    note: { type: 'string', description: 'One line: the change there.' },
+  },
+  required: ['path', 'symbol', 'line', 'call', 'note'],
+  additionalProperties: false,
+};
+
+/** A function or file the task needs that does not exist yet. */
+const NEW_CODE: JsonSchema = {
+  type: 'object',
+  properties: {
+    kind: { type: 'string', enum: ['function', 'file'] },
+    path: {
+      type: 'string',
+      description:
+        'For a function: the listed file it goes in. For a file: the new path, in a folder that holds listed files.',
+    },
+    name: {
+      type: 'string',
+      description: 'The new function, or the main thing the new file holds.',
+    },
+    signature: { ...nullable('string'), description: 'One-line declaration, or null.' },
+    purpose: { type: 'string', description: 'One line: what it is for.' },
+    afterSymbol: {
+      ...nullable('string'),
+      description: 'For a function: the listed symbol it comes right after, or null.',
+    },
+    line: {
+      ...nullable('integer'),
+      description: 'For a function: the 1-based line it starts at, only when the code was shown.',
+    },
+    usedIn: { type: 'array', items: USE, description: 'Every place that will use it.' },
+    confidence: { type: 'number', description: 'From 0 to 1.' },
+  },
+  required: [
+    'kind',
+    'path',
+    'name',
+    'signature',
+    'purpose',
+    'afterSymbol',
+    'line',
+    'usedIn',
+    'confidence',
+  ],
+  additionalProperties: false,
+};
+
+/** Reply to a mapping request: ranked targets, new code and a brief per task. */
 export const MAPPING_RESPONSE_SCHEMA: JsonSchema = {
   type: 'object',
   properties: {
@@ -38,11 +93,23 @@ export const MAPPING_RESPONSE_SCHEMA: JsonSchema = {
         properties: {
           taskId: { type: 'string' },
           targets: { type: 'array', items: TARGET, description: 'Most likely first.' },
+          newCode: {
+            type: 'array',
+            items: NEW_CODE,
+            description: 'New functions or files the task needs; empty if none.',
+          },
           brief: { type: 'string', description: 'A short plan for the change.' },
           suggestedSubtasks: { type: 'array', items: { type: 'string' } },
           clarificationQuestion: nullable('string'),
         },
-        required: ['taskId', 'targets', 'brief', 'suggestedSubtasks', 'clarificationQuestion'],
+        required: [
+          'taskId',
+          'targets',
+          'newCode',
+          'brief',
+          'suggestedSubtasks',
+          'clarificationQuestion',
+        ],
         additionalProperties: false,
       },
     },

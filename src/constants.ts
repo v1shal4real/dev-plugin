@@ -36,4 +36,5 @@ export const SETTING_KEYS = {
   llmProvider: 'llm.provider',
   llmModel: 'llm.model',
   llmBaseUrl: 'llm.baseUrl',
+  llmCodeSharing: 'llm.codeSharing',
 } as const;
