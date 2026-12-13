@@ -1,50 +1,48 @@
 import * as vscode from 'vscode';
-import type { LlmProviderId } from './llmProvider';
+import { apiKeyId, findService, serviceLabel } from './services';
+import type { AiTarget } from './services';
 
-/** How each provider is named to the user, and where its keys come from. */
-export const PROVIDER_INFO: Record<LlmProviderId, { label: string; keysUrl: string }> = {
-  anthropic: { label: 'Anthropic', keysUrl: 'https://platform.claude.com/settings/keys' },
-};
+const PREFIX = 'taskMapper.apiKey.';
 
-/** SecretStorage key for a provider's API key. */
-export function secretKey(provider: LlmProviderId): string {
-  return `taskMapper.apiKey.${provider}`;
+/** SecretStorage key for a key id from `apiKeyId` (e.g. `anthropic`). */
+export function secretKey(id: string): string {
+  return `${PREFIX}${id}`;
 }
 
 /**
  * LLM API keys, kept in VS Code's SecretStorage (the OS keychain), never in
- * settings.json or the repo. One key per provider, shared by all workspaces.
+ * settings.json or the repo. One key per service (see `apiKeyId`), shared by
+ * all workspaces.
  */
 export class ApiKeyStore {
   constructor(private readonly secrets: vscode.SecretStorage) {}
 
-  async get(provider: LlmProviderId): Promise<string | undefined> {
-    const key = (await this.secrets.get(secretKey(provider)))?.trim();
+  async get(id: string): Promise<string | undefined> {
+    const key = (await this.secrets.get(secretKey(id)))?.trim();
     return key ? key : undefined;
   }
 
-  async has(provider: LlmProviderId): Promise<boolean> {
-    return (await this.get(provider)) !== undefined;
+  async has(id: string): Promise<boolean> {
+    return (await this.get(id)) !== undefined;
   }
 
-  async set(provider: LlmProviderId, key: string): Promise<void> {
+  async set(id: string, key: string): Promise<void> {
     const trimmed = key.trim();
     if (trimmed === '') {
       throw new Error('An API key cannot be empty.');
     }
-    await this.secrets.store(secretKey(provider), trimmed);
+    await this.secrets.store(secretKey(id), trimmed);
   }
 
-  async delete(provider: LlmProviderId): Promise<void> {
-    await this.secrets.delete(secretKey(provider));
+  async delete(id: string): Promise<void> {
+    await this.secrets.delete(secretKey(id));
   }
 
-  /** Fires when a provider's key is added, changed or removed (also from another window). */
-  onDidChange(listener: (provider: LlmProviderId) => void): vscode.Disposable {
+  /** Fires with the key id when a key is added, changed or removed (also from another window). */
+  onDidChange(listener: (id: string) => void): vscode.Disposable {
     return this.secrets.onDidChange((event) => {
-      const prefix = 'taskMapper.apiKey.';
-      if (event.key.startsWith(prefix)) {
-        listener(event.key.slice(prefix.length) as LlmProviderId);
+      if (event.key.startsWith(PREFIX)) {
+        listener(event.key.slice(PREFIX.length));
       }
     });
   }
@@ -66,19 +64,22 @@ export function checkApiKey(value: string): string | undefined {
 }
 
 /**
- * Asks the user for a provider's API key and saves it.
+ * Asks the user for the API key of the chosen service and saves it.
  * Resolves to the key, or undefined if they dismissed the box.
  */
 export async function askForApiKey(
   store: ApiKeyStore,
-  provider: LlmProviderId,
+  target: AiTarget,
   ask: AskForText = (options) => vscode.window.showInputBox(options),
+  title?: string,
 ): Promise<string | undefined> {
-  const { label, keysUrl } = PROVIDER_INFO[provider];
+  const label = serviceLabel(target);
+  const { keysUrl } = findService(target);
+  const where = keysUrl ? ` (create one at ${keysUrl})` : '';
   const value = await ask({
-    title: `Task Mapper: ${label} API key`,
-    prompt: `Paste your ${label} API key (create one at ${keysUrl}). It is kept in your OS keychain, not in settings.`,
-    placeHolder: 'sk-ant-…',
+    title: title ?? `Task Mapper: ${label} API key`,
+    prompt: `Paste your ${label} API key${where}. It is kept in your OS keychain, not in settings.`,
+    placeHolder: target.provider === 'anthropic' ? 'sk-ant-…' : undefined,
     password: true,
     ignoreFocusOut: true,
     validateInput: checkApiKey,
@@ -86,6 +87,6 @@ export async function askForApiKey(
   if (value === undefined || checkApiKey(value) !== undefined) {
     return undefined;
   }
-  await store.set(provider, value);
+  await store.set(apiKeyId(target), value);
   return value.trim();
 }

@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { AnthropicProvider, DEFAULT_ANTHROPIC_MODEL, LlmError } from '../../ai';
+import { AnthropicProvider, LlmError } from '../../ai';
 import type { LlmErrorKind, LlmRequest } from '../../ai';
 
 interface Sent {
@@ -61,7 +61,7 @@ const REQUEST: LlmRequest = {
   retries: 0,
 };
 
-function provider(fetch: ReturnType<typeof fakeFetch>['fetch'], model?: string) {
+function provider(fetch: ReturnType<typeof fakeFetch>['fetch'], model = 'claude-opus-5-5') {
   return new AnthropicProvider({
     apiKey: 'sk-ant-test',
     model,
@@ -82,11 +82,11 @@ async function rejectsWith(promise: Promise<unknown>, kind: LlmErrorKind): Promi
 }
 
 suite('AnthropicProvider', () => {
-  test('uses Claude Opus 5.5 unless a model is given', () => {
-    assert.strictEqual(DEFAULT_ANTHROPIC_MODEL, 'claude-opus-5-5');
-    assert.strictEqual(provider(fakeFetch().fetch).model, 'claude-opus-5-5');
-    assert.strictEqual(provider(fakeFetch().fetch, '  ').model, 'claude-opus-5-5');
-    assert.strictEqual(provider(fakeFetch().fetch, 'claude-sonnet-5-5').model, 'claude-sonnet-5-5');
+  test('uses the model it is given', () => {
+    assert.strictEqual(
+      provider(fakeFetch().fetch, ' claude-sonnet-5-5 ').model,
+      'claude-sonnet-5-5',
+    );
   });
 
   test('sends the request as one Messages API call with the key in a header', async () => {

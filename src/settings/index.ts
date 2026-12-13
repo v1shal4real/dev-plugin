@@ -8,6 +8,7 @@ import { CONFIG_SECTION, SETTING_KEYS } from '../constants';
 import { DEFAULT_ROLE, isRole } from '../models';
 import type { Role } from '../models';
 import { isLlmProviderId } from '../ai/llmProvider';
+import { normalizeBaseUrl } from '../ai/services';
 import type { LlmProviderId } from '../ai/llmProvider';
 
 const ROLE_SETTING = `${CONFIG_SECTION}.${SETTING_KEYS.role}`;
@@ -76,22 +77,64 @@ export function isGitContextEnabled(): boolean {
   );
 }
 
-/** Which LLM to use for mapping, suggestions and progress (`taskMapper.llm.*`). */
+/**
+ * Which AI service and model to use (`taskMapper.llm.*`), exactly as set.
+ * Nothing is chosen until the user picks it, so every field may be missing.
+ */
 export interface LlmSettings {
-  provider: LlmProviderId;
-  /** Model name, or undefined to use the provider's default. */
+  provider?: LlmProviderId;
   model?: string;
+  /** Address of an OpenAI-compatible service. */
+  baseUrl?: string;
 }
 
-export const DEFAULT_LLM_PROVIDER: LlmProviderId = 'anthropic';
+/** Settings complete enough to send a request with. */
+export type ResolvedLlmSettings =
+  | { provider: 'anthropic'; model: string }
+  | { provider: 'openai-compatible'; model: string; baseUrl: string };
 
-/** The LLM settings, with the default provider for a missing or unknown value. */
+function text(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
+}
+
+/** The LLM settings as the user set them. Unknown values count as not set. */
 export function getLlmSettings(): LlmSettings {
   const config = vscode.workspace.getConfiguration(CONFIG_SECTION);
   const provider = config.get<unknown>(SETTING_KEYS.llmProvider);
-  const model = config.get<unknown>(SETTING_KEYS.llmModel);
   return {
-    provider: isLlmProviderId(provider) ? provider : DEFAULT_LLM_PROVIDER,
-    model: typeof model === 'string' && model.trim() !== '' ? model.trim() : undefined,
+    provider: isLlmProviderId(provider) ? provider : undefined,
+    model: text(config.get<unknown>(SETTING_KEYS.llmModel)),
+    baseUrl: text(config.get<unknown>(SETTING_KEYS.llmBaseUrl)),
   };
+}
+
+/** The settings if a service, a model and (for OpenAI-compatible) a usable address are all set. */
+export function resolveLlmSettings(settings: LlmSettings): ResolvedLlmSettings | undefined {
+  const model = text(settings.model);
+  if (!model) {
+    return undefined;
+  }
+  switch (settings.provider) {
+    case 'anthropic':
+      return { provider: 'anthropic', model };
+    case 'openai-compatible': {
+      const baseUrl = normalizeBaseUrl(settings.baseUrl ?? '');
+      return baseUrl ? { provider: 'openai-compatible', model, baseUrl } : undefined;
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** Saves the chosen service and model to the user's settings (all workspaces). */
+export async function saveLlmSettings(settings: ResolvedLlmSettings): Promise<void> {
+  const config = vscode.workspace.getConfiguration(CONFIG_SECTION);
+  const target = vscode.ConfigurationTarget.Global;
+  await config.update(SETTING_KEYS.llmProvider, settings.provider, target);
+  await config.update(SETTING_KEYS.llmModel, settings.model, target);
+  await config.update(
+    SETTING_KEYS.llmBaseUrl,
+    settings.provider === 'openai-compatible' ? settings.baseUrl : undefined,
+    target,
+  );
 }

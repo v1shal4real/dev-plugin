@@ -11,8 +11,8 @@ import {
 } from '../../ai';
 import type { JsonSchema, LlmProvider, LlmRequest, LlmResponse } from '../../ai';
 import { checkAiConnection } from '../../commands/apiKey';
-import type { LlmSettings } from '../../settings';
-import { getLlmSettings } from '../../settings';
+import type { LlmSettings, ResolvedLlmSettings } from '../../settings';
+import { getLlmSettings, resolveLlmSettings } from '../../settings';
 import { useTestLogger } from '../helpers/logger';
 import { MemorySecretStorage } from '../helpers/memorySecrets';
 
@@ -22,7 +22,7 @@ class FakeProvider implements LlmProvider {
   readonly requests: LlmRequest[] = [];
   constructor(
     readonly model: string,
-    readonly apiKey: string,
+    readonly apiKey: string | undefined,
     private readonly answer: () => Promise<LlmResponse> = () =>
       Promise.resolve({ text: 'OK', model, usage: { inputTokens: 1, outputTokens: 1 } }),
   ) {}
@@ -33,22 +33,40 @@ class FakeProvider implements LlmProvider {
   }
 }
 
-function setup(options: { key?: string; typed?: string; settings?: LlmSettings } = {}) {
+const CLAUDE: LlmSettings = { provider: 'anthropic', model: 'claude-sonnet-5-5' };
+
+function setup(
+  options: {
+    key?: string;
+    typed?: string;
+    settings?: LlmSettings;
+    /** What the setup returns; undefined means the user closed it. */
+    setupResult?: ResolvedLlmSettings;
+  } = {},
+) {
   const secrets = new MemorySecretStorage();
   const keys = new ApiKeyStore(secrets);
   const built: FakeProvider[] = [];
   let asked = 0;
-  let settings: LlmSettings = options.settings ?? { provider: 'anthropic' };
+  let setups = 0;
+  let settings: LlmSettings = options.settings ?? CLAUDE;
   const client = new LlmClient(keys, {
     readSettings: () => settings,
     createProvider: (s, key) => {
-      const provider = new FakeProvider(s.model ?? 'default-model', key);
+      const provider = new FakeProvider(s.model, key);
       built.push(provider);
       return provider;
     },
-    askForKey: async (provider) => {
+    askForKey: async (target) => {
       asked++;
-      return askForApiKey(keys, provider, () => Promise.resolve(options.typed));
+      return askForApiKey(keys, target, () => Promise.resolve(options.typed));
+    },
+    runSetup: () => {
+      setups++;
+      if (options.setupResult) {
+        settings = options.setupResult;
+      }
+      return Promise.resolve(options.setupResult);
     },
   });
   const ready = options.key ? keys.set('anthropic', options.key) : Promise.resolve();
@@ -58,6 +76,7 @@ function setup(options: { key?: string; typed?: string; settings?: LlmSettings }
     client,
     built,
     asked: () => asked,
+    setups: () => setups,
     useSettings: (next: LlmSettings) => (settings = next),
     ready,
   };
@@ -93,7 +112,7 @@ function assertStrict(schema: JsonSchema, where = 'schema'): void {
 }
 
 suite('API keys', () => {
-  test('are kept in SecretStorage per provider, trimmed', async () => {
+  test('are kept in SecretStorage per service, trimmed', async () => {
     const secrets = new MemorySecretStorage();
     const keys = new ApiKeyStore(secrets);
     assert.strictEqual(await keys.get('anthropic'), undefined);
@@ -118,19 +137,36 @@ suite('API keys', () => {
   test('asking saves what was typed, and nothing if the box is dismissed', async () => {
     const keys = new ApiKeyStore(new MemorySecretStorage());
     assert.strictEqual(
-      await askForApiKey(keys, 'anthropic', () => Promise.resolve(undefined)),
+      await askForApiKey(keys, { provider: 'anthropic' }, () => Promise.resolve(undefined)),
       undefined,
     );
     assert.strictEqual(await keys.has('anthropic'), false);
 
     let password: boolean | undefined;
-    const saved = await askForApiKey(keys, 'anthropic', (options) => {
+    const saved = await askForApiKey(keys, { provider: 'anthropic' }, (options) => {
       password = options.password;
       return Promise.resolve(' sk-ant-typed ');
     });
     assert.strictEqual(saved, 'sk-ant-typed');
     assert.strictEqual(password, true, 'the key is typed into a password box');
     assert.strictEqual(await keys.get('anthropic'), 'sk-ant-typed');
+
+    const groq = {
+      provider: 'openai-compatible' as const,
+      baseUrl: 'https://api.groq.com/openai/v1',
+    };
+    let prompt = '';
+    await askForApiKey(keys, groq, (options) => {
+      prompt = options.prompt ?? '';
+      return Promise.resolve('gsk-typed');
+    });
+    assert.ok(prompt.includes('Groq'), prompt);
+    assert.strictEqual(await keys.get('openai-compatible@api.groq.com'), 'gsk-typed');
+    assert.strictEqual(
+      await keys.get('anthropic'),
+      'sk-ant-typed',
+      'each service keeps its own key',
+    );
   });
 
   test('changes are reported', async () => {
@@ -170,6 +206,49 @@ suite('LlmClient', () => {
     assert.strictEqual(t.asked(), 0);
   });
 
+  test('with no service or model chosen, runs the setup first', async () => {
+    const t = setup({ settings: {}, setupResult: CLAUDE as ResolvedLlmSettings, key: 'sk-ant-1' });
+    await t.ready;
+    const provider = await t.client.getProvider();
+    assert.strictEqual(t.setups(), 1);
+    assert.strictEqual(provider.model, 'claude-sonnet-5-5');
+    await t.client.getProvider();
+    assert.strictEqual(t.setups(), 1, 'the setup runs only while nothing is chosen');
+  });
+
+  test('a service without a model still counts as not chosen', async () => {
+    const t = setup({ settings: { provider: 'anthropic' } });
+    await rejectsWith(t.client.getProvider(), 'not_configured');
+    assert.strictEqual(t.setups(), 1);
+  });
+
+  test('fails with not_configured if the setup is closed, and sends nothing', async () => {
+    const t = setup({ settings: {} });
+    await rejectsWith(t.client.checkConnection(), 'not_configured');
+    assert.strictEqual(t.built.length, 0);
+    await rejectsWith(t.client.getProvider(false), 'not_configured');
+    assert.strictEqual(t.setups(), 1, 'not asked when told not to');
+  });
+
+  test('does not ask for the key again right after the setup', async () => {
+    const t = setup({ settings: {}, setupResult: CLAUDE as ResolvedLlmSettings, typed: 'sk-x' });
+    await rejectsWith(t.client.getProvider(), 'no_api_key');
+    assert.strictEqual(t.asked(), 0, 'the setup already offered the key box');
+  });
+
+  test('a local service needs no key', async () => {
+    const t = setup({
+      settings: {
+        provider: 'openai-compatible',
+        model: 'llama3.2',
+        baseUrl: 'http://localhost:11434/v1',
+      },
+    });
+    const provider = (await t.client.getProvider()) as FakeProvider;
+    assert.strictEqual(provider.apiKey, undefined);
+    assert.strictEqual(t.asked(), 0);
+  });
+
   test('builds a new provider when the key or model changes', async () => {
     const t = setup({ key: 'sk-ant-1' });
     await t.ready;
@@ -181,8 +260,8 @@ suite('LlmClient', () => {
     assert.notStrictEqual(second, first);
     assert.strictEqual((second as FakeProvider).apiKey, 'sk-ant-2');
 
-    t.useSettings({ provider: 'anthropic', model: 'claude-sonnet-5-5' });
-    assert.strictEqual((await t.client.getProvider()).model, 'claude-sonnet-5-5');
+    t.useSettings({ provider: 'anthropic', model: 'claude-haiku-5-5' });
+    assert.strictEqual((await t.client.getProvider()).model, 'claude-haiku-5-5');
   });
 
   test('each request type sends its schema, effort and budget', async () => {
@@ -215,7 +294,7 @@ suite('LlmClient', () => {
       new Error('boom'),
     ];
     const client = new LlmClient(t.keys, {
-      readSettings: () => ({ provider: 'anthropic' }),
+      readSettings: () => CLAUDE,
       createProvider: (_settings, key) =>
         new FakeProvider('m', key, () => Promise.reject(failing.shift())),
     });
@@ -248,10 +327,43 @@ suite('LLM response schemas', () => {
 });
 
 suite('LLM settings', () => {
-  test('default to Anthropic and Claude Opus 5.5', () => {
-    const settings = getLlmSettings();
-    assert.strictEqual(settings.provider, 'anthropic');
-    assert.strictEqual(settings.model, 'claude-opus-5-5');
+  test('nothing is chosen by default', () => {
+    assert.deepStrictEqual(getLlmSettings(), {
+      provider: undefined,
+      model: undefined,
+      baseUrl: undefined,
+    });
+    assert.strictEqual(resolveLlmSettings(getLlmSettings()), undefined);
+  });
+
+  test('are complete only with a service, a model and, for OpenAI-compatible, an address', () => {
+    assert.deepStrictEqual(resolveLlmSettings({ provider: 'anthropic', model: ' claude-x ' }), {
+      provider: 'anthropic',
+      model: 'claude-x',
+    });
+    assert.strictEqual(resolveLlmSettings({ provider: 'anthropic' }), undefined);
+    assert.strictEqual(resolveLlmSettings({ model: 'claude-x' }), undefined);
+    assert.strictEqual(
+      resolveLlmSettings({ provider: 'openai-compatible', model: 'gpt-x' }),
+      undefined,
+    );
+    assert.strictEqual(
+      resolveLlmSettings({
+        provider: 'openai-compatible',
+        model: 'gpt-x',
+        baseUrl: 'http://api.example.com/v1',
+      }),
+      undefined,
+      'plain http is only allowed on this computer',
+    );
+    assert.deepStrictEqual(
+      resolveLlmSettings({
+        provider: 'openai-compatible',
+        model: 'gpt-x',
+        baseUrl: 'https://api.example.com/v1/',
+      }),
+      { provider: 'openai-compatible', model: 'gpt-x', baseUrl: 'https://api.example.com/v1' },
+    );
   });
 });
 
@@ -270,5 +382,7 @@ suite('Check AI Connection', () => {
   test('reports a failure instead of throwing', async () => {
     const t = setup();
     assert.strictEqual(await checkAiConnection(t.client), false);
+    const unset = setup({ settings: {} });
+    assert.strictEqual(await checkAiConnection(unset.client), false);
   });
 });

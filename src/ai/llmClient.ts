@@ -1,12 +1,15 @@
 import type * as vscode from 'vscode';
-import { getLlmSettings } from '../settings';
-import type { LlmSettings } from '../settings';
+import { getLlmSettings, resolveLlmSettings } from '../settings';
+import type { LlmSettings, ResolvedLlmSettings } from '../settings';
 import { AnthropicProvider } from './anthropicProvider';
 import { askForApiKey } from './apiKeys';
 import type { ApiKeyStore } from './apiKeys';
 import { LlmError } from './llmProvider';
-import type { LlmProvider, LlmProviderId, LlmRequest, LlmResponse } from './llmProvider';
+import type { LlmProvider, LlmRequest, LlmResponse } from './llmProvider';
+import { OpenAiCompatibleProvider } from './openAiCompatibleProvider';
 import { MAPPING_RESPONSE_SCHEMA, PROGRESS_RESPONSE_SCHEMA } from './schemas';
+import { apiKeyId, needsApiKey, serviceLabel } from './services';
+import { runAiSetup } from './setup';
 
 /** What a caller sends: instructions plus the question. Built by the prompt builders. */
 export interface LlmPrompt {
@@ -20,34 +23,51 @@ export interface SendOptions {
   retries?: number;
 }
 
-/** Builds the provider named in the settings. Add a case per new provider. */
-export function createProvider(settings: LlmSettings, apiKey: string): LlmProvider {
+/** Builds the provider for the chosen service. Add a case per new kind of API. */
+export function createProvider(
+  settings: ResolvedLlmSettings,
+  apiKey: string | undefined,
+): LlmProvider {
   switch (settings.provider) {
     case 'anthropic':
-      return new AnthropicProvider({ apiKey, model: settings.model });
+      return new AnthropicProvider({ apiKey: apiKey ?? '', model: settings.model });
+    case 'openai-compatible':
+      return new OpenAiCompatibleProvider({
+        baseUrl: settings.baseUrl,
+        model: settings.model,
+        apiKey,
+        label: serviceLabel(settings),
+      });
   }
 }
 
 export interface LlmClientOptions {
   readSettings?: () => LlmSettings;
-  createProvider?: (settings: LlmSettings, apiKey: string) => LlmProvider;
+  createProvider?: (settings: ResolvedLlmSettings, apiKey: string | undefined) => LlmProvider;
   /** Asks the user for a missing key and saves it. Resolves to undefined if they dismiss it. */
-  askForKey?: (provider: LlmProviderId) => Promise<string | undefined>;
+  askForKey?: (settings: ResolvedLlmSettings) => Promise<string | undefined>;
+  /** Lets the user choose service, model and key. Resolves to undefined if they stop. */
+  runSetup?: (current: LlmSettings) => Promise<ResolvedLlmSettings | undefined>;
 }
 
 /** Output budgets per request type, in tokens. */
 const MAX_TOKENS = { mapping: 16000, suggestion: 16000, progress: 4000, check: 64 } as const;
 
 /**
- * The one way the extension sends requests to an LLM. Picks the provider and
- * model from the settings, reads the API key from SecretStorage (asking for it
- * the first time), and offers one method per kind of request.
+ * The one way the extension sends requests to an LLM. Picks the service and
+ * model from the settings (walking the user through choosing them the first
+ * time), reads the API key from SecretStorage, and offers one method per kind
+ * of request.
  * Every method rejects with an `LlmError`.
  */
 export class LlmClient implements vscode.Disposable {
   private readonly readSettings: () => LlmSettings;
-  private readonly makeProvider: (settings: LlmSettings, apiKey: string) => LlmProvider;
-  private readonly askForKey: (provider: LlmProviderId) => Promise<string | undefined>;
+  private readonly makeProvider: (
+    settings: ResolvedLlmSettings,
+    apiKey: string | undefined,
+  ) => LlmProvider;
+  private readonly askForKey: (settings: ResolvedLlmSettings) => Promise<string | undefined>;
+  private readonly runSetup: (current: LlmSettings) => Promise<ResolvedLlmSettings | undefined>;
   private cached?: { provider: LlmProvider; signature: string };
   private readonly subscription: vscode.Disposable;
 
@@ -57,29 +77,52 @@ export class LlmClient implements vscode.Disposable {
   ) {
     this.readSettings = options.readSettings ?? getLlmSettings;
     this.makeProvider = options.createProvider ?? createProvider;
-    this.askForKey = options.askForKey ?? ((provider) => askForApiKey(keys, provider));
+    this.askForKey = options.askForKey ?? ((settings) => askForApiKey(keys, settings));
+    this.runSetup = options.runSetup ?? ((current) => runAiSetup(keys, { current }));
     // A new or removed key must not reuse a provider built with the old one.
     this.subscription = keys.onDidChange(() => (this.cached = undefined));
   }
 
   /**
    * The provider to send to, built from the current settings and stored key.
-   * With `ask` (the default) a missing key is asked for; otherwise, or if the
-   * user dismisses the box, rejects with `no_api_key`.
+   * With `ask` (the default), a missing service or model starts the setup and
+   * a missing key is asked for; otherwise, or if the user stops, rejects with
+   * `not_configured` or `no_api_key`.
    */
   async getProvider(ask = true): Promise<LlmProvider> {
-    const settings = this.readSettings();
-    let key = await this.keys.get(settings.provider);
-    if (!key && ask) {
-      key = await this.askForKey(settings.provider);
+    const current = this.readSettings();
+    let settings = resolveLlmSettings(current);
+    // The setup already asks for the key, so don't ask twice in a row.
+    let mayAskForKey = ask;
+    if (!settings && ask) {
+      settings = await this.runSetup(current);
+      mayAskForKey = false;
     }
-    if (!key) {
+    if (!settings) {
       throw new LlmError(
-        'no_api_key',
-        'No API key set. Run "Task Mapper: Set API Key" to add one.',
+        'not_configured',
+        'No AI service chosen. Run "Task Mapper: Choose AI Service" to pick one.',
       );
     }
-    const signature = JSON.stringify([settings.provider, settings.model ?? '', key]);
+    let key: string | undefined;
+    if (needsApiKey(settings)) {
+      key = await this.keys.get(apiKeyId(settings));
+      if (!key && mayAskForKey) {
+        key = await this.askForKey(settings);
+      }
+      if (!key) {
+        throw new LlmError(
+          'no_api_key',
+          'No API key set. Run "Task Mapper: Set API Key" to add one.',
+        );
+      }
+    }
+    const signature = JSON.stringify([
+      settings.provider,
+      settings.model,
+      settings.provider === 'openai-compatible' ? settings.baseUrl : '',
+      key ?? '',
+    ]);
     if (this.cached?.signature !== signature) {
       this.cached = { provider: this.makeProvider(settings, key), signature };
     }

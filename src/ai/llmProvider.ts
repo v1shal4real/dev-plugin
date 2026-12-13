@@ -1,11 +1,15 @@
 /**
  * The contract every LLM provider meets. The rest of the extension talks to
- * this interface (through `LlmClient`), never to a vendor SDK, so a second
- * provider can be added without touching the mapper. No vscode imports.
+ * this interface (through `LlmClient`), never to a vendor API, so providers
+ * can be added without touching the mapper. No vscode imports.
  */
 
-/** Providers Task Mapper can talk to. Add an id here when a new provider lands. */
-export const LLM_PROVIDER_IDS = ['anthropic'] as const;
+/**
+ * Kinds of API Task Mapper can talk to: Anthropic's own, and the OpenAI-style
+ * chat completions API that OpenAI, Gemini, Mistral, Groq, Ollama and others
+ * offer. Add an id here when a new kind lands.
+ */
+export const LLM_PROVIDER_IDS = ['anthropic', 'openai-compatible'] as const;
 
 export type LlmProviderId = (typeof LLM_PROVIDER_IDS)[number];
 
@@ -60,6 +64,7 @@ export interface LlmProvider {
 
 /**
  * Why a request failed, in terms the caller can act on:
+ * - `not_configured`: no AI service or model chosen yet, or the user stopped the setup.
  * - `no_api_key`: no key stored, or the user dismissed the prompt.
  * - `auth`: the key was refused (wrong, revoked or without access to the model).
  * - `rate_limit`, `overloaded`, `server`, `network`, `timeout`: worth retrying later.
@@ -70,6 +75,7 @@ export interface LlmProvider {
  * - `cancelled`: the caller aborted.
  */
 export type LlmErrorKind =
+  | 'not_configured'
   | 'no_api_key'
   | 'auth'
   | 'rate_limit'

@@ -16,6 +16,7 @@ export const COMMAND_IDS = {
   reindex: 'taskMapper.reindex',
   openTarget: 'taskMapper.openTarget',
   viewSuggestion: 'taskMapper.viewSuggestion',
+  chooseAiService: 'taskMapper.chooseAiService',
   setApiKey: 'taskMapper.setApiKey',
   clearApiKey: 'taskMapper.clearApiKey',
   checkAiConnection: 'taskMapper.checkAiConnection',
@@ -34,4 +35,5 @@ export const SETTING_KEYS = {
   indexGitContext: 'index.gitContext',
   llmProvider: 'llm.provider',
   llmModel: 'llm.model',
+  llmBaseUrl: 'llm.baseUrl',
 } as const;

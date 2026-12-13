@@ -54,7 +54,7 @@ suite('Commands', () => {
     await vscode.commands.executeCommand(COMMAND_IDS.clearApiKey);
   });
 
-  // Set API Key and Check AI Connection open an input box; they are tested in ai/llmClient.test.ts.
+  // Choose AI Service, Set API Key and Check AI Connection open boxes; they are tested in ai/.
 
   // Commands that are still placeholders: they just show a "coming soon" notification.
 
@@ -63,6 +63,7 @@ suite('Commands', () => {
     COMMAND_IDS.createBoard,
     COMMAND_IDS.switchBoard,
     COMMAND_IDS.reindex,
+    COMMAND_IDS.chooseAiService,
     COMMAND_IDS.setApiKey,
     COMMAND_IDS.clearApiKey,
     COMMAND_IDS.checkAiConnection,

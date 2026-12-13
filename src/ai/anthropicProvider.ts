@@ -2,9 +2,6 @@ import Anthropic from '@anthropic-ai/sdk';
 import { LlmError } from './llmProvider';
 import type { LlmProvider, LlmRequest, LlmResponse } from './llmProvider';
 
-/** Used when `taskMapper.llm.model` is not set. */
-export const DEFAULT_ANTHROPIC_MODEL = 'claude-opus-5-5';
-
 /**
  * Models that may decline a request on safety grounds. For these we ask the
  * API to re-run a declined request on another model by itself, so a false
@@ -25,7 +22,8 @@ const DEFAULT_RETRIES = 2;
 
 export interface AnthropicProviderOptions {
   apiKey: string;
-  model?: string;
+  /** The Claude model the user chose, e.g. `claude-sonnet-5-5`. */
+  model: string;
   /** For tests: replaces the network. */
   fetch?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
   /** For tests and proxies. */
@@ -39,7 +37,7 @@ export class AnthropicProvider implements LlmProvider {
   private readonly client: Anthropic;
 
   constructor(options: AnthropicProviderOptions) {
-    this.model = options.model?.trim() || DEFAULT_ANTHROPIC_MODEL;
+    this.model = options.model.trim();
     this.client = new Anthropic({
       apiKey: options.apiKey,
       fetch: options.fetch,
