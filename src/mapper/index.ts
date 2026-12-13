@@ -16,3 +16,28 @@ export type {
 export { DEFAULT_SHORTLIST, Shortlister, shortlistFiles } from './shortlist';
 export type { Candidate, ShortlistOptions, TaskText } from './shortlist';
 export { CONCEPT_GROUPS, codeWords, relatedWords, singular, splitWords, taskWords } from './terms';
+export {
+  IndexLookup,
+  MappingResponseError,
+  describeValidation,
+  normalizePath,
+  parseMappingResponse,
+} from './validate';
+export type {
+  Dropped,
+  DroppedPart,
+  NewCodeRef,
+  ValidateOptions,
+  ValidationResult,
+} from './validate';
+export {
+  CORRECTED_CONFIDENCE,
+  MAX_RECHECK_ITEMS,
+  applyRecheck,
+  buildRecheckPrompt,
+  describeRecheck,
+  editDistance,
+  recheckItems,
+  similarFiles,
+} from './recheck';
+export type { RecheckItem, RecheckResult, RecheckSummary } from './recheck';

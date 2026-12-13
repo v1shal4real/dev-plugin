@@ -137,3 +137,51 @@ export const PROGRESS_RESPONSE_SCHEMA: JsonSchema = {
   required: ['progress', 'note', 'criteriaResults'],
   additionalProperties: false,
 };
+
+/** The corrected place, when the AI fixes an item on re-check. */
+const RECHECK_FIX: JsonSchema = {
+  type: 'object',
+  properties: {
+    path: { type: 'string', description: 'A file path exactly as listed.' },
+    symbol: {
+      ...nullable('string'),
+      description:
+        'A symbol exactly as listed for that file (for new code: the one it comes after), or null.',
+    },
+    startLine: { ...nullable('integer'), description: '1-based, inside the file, or null.' },
+    endLine: { ...nullable('integer'), description: '1-based, inside the file, or null.' },
+  },
+  required: ['path', 'symbol', 'startLine', 'endLine'],
+  additionalProperties: false,
+};
+
+/** Reply to a re-check: what to do with each item the first answer got wrong. */
+export const RECHECK_RESPONSE_SCHEMA: JsonSchema = {
+  type: 'object',
+  properties: {
+    answers: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', description: 'The item id exactly as given.' },
+          decision: {
+            type: 'string',
+            enum: ['discard', 'fix', 'new_code'],
+            description:
+              'discard: no real reason; fix: a small slip, corrected in fix; new_code: it does not exist yet and should be added.',
+          },
+          why: {
+            type: 'string',
+            description: 'One line: why it was added, or why it is discarded.',
+          },
+          fix: { anyOf: [RECHECK_FIX, { type: 'null' }] },
+        },
+        required: ['id', 'decision', 'why', 'fix'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['answers'],
+  additionalProperties: false,
+};

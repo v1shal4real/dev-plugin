@@ -24,3 +24,4 @@ export type {
   SymbolKind,
   SymbolSource,
 } from './codeIndex';
+export type { Chunk, Correction, NewCode, Target, TaskMapping, UsePlace } from './mapping';

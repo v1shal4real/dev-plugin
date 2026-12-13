@@ -18,6 +18,8 @@ export interface WalkedFile {
   size: number;
   /** SHA-256 of the file's bytes, hex. Lets the index cache tell which files changed. */
   contentHash: string;
+  /** Number of lines; 0 for an empty file. Lets the mapper check line ranges. */
+  lineCount?: number;
 }
 
 export interface WalkResult {
@@ -42,6 +44,17 @@ class StopWalk extends Error {}
 /** SHA-256 of some bytes, hex: the `contentHash` of an indexed file. */
 export function hashContent(content: Uint8Array): string {
   return createHash('sha256').update(content).digest('hex');
+}
+
+/** Lines in a text file's bytes: line breaks, plus one if the last line has none. */
+export function countLines(content: Uint8Array): number {
+  let breaks = 0;
+  for (const byte of content) {
+    if (byte === 10) {
+      breaks++;
+    }
+  }
+  return content.length > 0 && content[content.length - 1] !== 10 ? breaks + 1 : breaks;
 }
 
 const posixJoin = (base: string, name: string) => (base ? `${base}/${name}` : name);
@@ -181,7 +194,13 @@ export async function walkWorkspace(
       result.truncated = true;
       throw new StopWalk();
     }
-    result.files.push({ uri, path, size, contentHash: hashContent(content) });
+    result.files.push({
+      uri,
+      path,
+      size,
+      contentHash: hashContent(content),
+      lineCount: countLines(content),
+    });
   }
 
   try {

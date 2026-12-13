@@ -5,7 +5,7 @@ import type { CodeIndex } from '../models';
  * Bump this when what the indexer writes changes shape or meaning (for example a
  * collector starts finding new symbols), so caches written before are rebuilt.
  */
-export const INDEX_FORMAT = 1;
+export const INDEX_FORMAT = 2;
 
 export const INDEX_FILE_NAME = 'code-index.json';
 

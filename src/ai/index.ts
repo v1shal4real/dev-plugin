@@ -46,7 +46,11 @@ export type {
 } from './llmProvider';
 export { OpenAiCompatibleProvider, stripCodeFence } from './openAiCompatibleProvider';
 export type { OpenAiCompatibleProviderOptions } from './openAiCompatibleProvider';
-export { MAPPING_RESPONSE_SCHEMA, PROGRESS_RESPONSE_SCHEMA } from './schemas';
+export {
+  MAPPING_RESPONSE_SCHEMA,
+  PROGRESS_RESPONSE_SCHEMA,
+  RECHECK_RESPONSE_SCHEMA,
+} from './schemas';
 export {
   AI_SERVICES,
   CUSTOM_SERVICE_ID,
