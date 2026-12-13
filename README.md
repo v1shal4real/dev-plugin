@@ -152,6 +152,8 @@ The Output panel logs each batch (what was checked, dropped and corrected, retri
 
 A service on your own computer (Ollama, LM Studio on `localhost`) isn't asked about, since nothing leaves the machine; **Off** still means off. A workspace's `.vscode/settings.json` can only make this stricter: a team can set `off` for a repo, but a cloned repo can't turn it up to `always`. Task Mapper writes which files' code it sent, and why, to the Task Mapper Output panel.
 
+An automated test checks all of this end to end (`src/test/privacy.test.ts`). It runs the real Map Tasks to Code command on real files with a fake AI service that records every request that would leave your computer: the mapping requests, retries, the "send valid JSON" request and the re-check. Each test file hides a unique marker in its code, so a marker in a request means that file's code went out. For each setting it checks that no code is sent with **Off**, with **No**, or when the question is closed; that only the shortlisted files' code is sent with **Allow once**, **Always** or a local service; that `.env` and `credentials.json` never are, even when they are in the index and match the task; that the re-check sends no code; that a yes counts for one service only; and that a workspace setting can't turn sharing up.
+
 ### AI service
 
 You choose which AI does the mapping; nothing is chosen for you. The first time Task Mapper needs AI (or when you run **Task Mapper: Choose AI Service**), it asks three things:
