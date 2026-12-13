@@ -158,3 +158,13 @@ export function getCodeSharingMode(): CodeSharingMode {
     .filter(isCodeSharingMode)
     .reduce<CodeSharingMode>(stricterMode, user);
 }
+
+/** Tasks per mapping request (`taskMapper.mapping.batchSize`, default 8, 1 to 20). */
+export function getMappingBatchSize(): number {
+  const value = vscode.workspace
+    .getConfiguration(CONFIG_SECTION)
+    .get<unknown>(SETTING_KEYS.mappingBatchSize);
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(20, Math.max(1, Math.floor(value)))
+    : 8;
+}

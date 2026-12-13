@@ -63,6 +63,10 @@ function taskTooltip(task: Task): vscode.MarkdownString {
   tip.appendText(task.title);
   tip.appendMarkdown('**\n\n');
   tip.appendText(`${task.id} · ${TASK_STATUS_LABELS[task.status]} · Row ${task.sourceRow}`);
+  if (task.mappingNote) {
+    tip.appendMarkdown('\n\n');
+    tip.appendText(task.mappingNote);
+  }
   if (task.expectedOutcome) {
     tip.appendMarkdown('\n\n');
     tip.appendText(task.expectedOutcome);

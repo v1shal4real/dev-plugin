@@ -110,6 +110,14 @@
             "Send code without asking."
           ],
           "markdownDescription": "Whether the code of the relevant files may be sent to the AI service, so it can point at exact lines and suggest changes from the real code. Only the parts that matter for the tasks are sent; secret files (`.env`, keys) never are. A service on this computer (e.g. Ollama) is not asked about, since nothing leaves the machine. A workspace setting can only make this stricter, so a team can turn it off for a repo, but a repo cannot turn it up."
+        },
+        "taskMapper.mapping.batchSize": {
+          "type": "integer",
+          "default": 8,
+          "minimum": 1,
+          "maximum": 20,
+          "scope": "window",
+          "markdownDescription": "How many tasks go to the AI in one request when mapping. Smaller batches cost a little more but fail less often on very long tasks; a batch that is too big is split in two automatically."
         }
       }
     },
@@ -132,7 +140,8 @@
       {
         "command": "taskMapper.mapTasks",
         "title": "Map Tasks to Code",
-        "category": "Task Mapper"
+        "category": "Task Mapper",
+        "icon": "$(wand)"
       },
       {
         "command": "taskMapper.reindex",
@@ -175,6 +184,20 @@
         {
           "command": "taskMapper.createBoard",
           "when": "config.taskMapper.role == leader"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "taskMapper.mapTasks",
+          "when": "view == taskMapper.tasks",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "taskMapper.mapTasks",
+          "when": "view == taskMapper.tasks && viewItem == taskMapper.task",
+          "group": "1_mapping"
         }
       ]
     },

@@ -6,9 +6,9 @@
 import * as vscode from 'vscode';
 import { COMMAND_IDS } from '../constants';
 import type { CommandId } from '../constants';
-import type { ApiKeyStore, LlmClient } from '../ai';
+import type { ApiKeyStore, CodeSharingConsent, LlmClient } from '../ai';
 import type { IndexCache, SymbolExtractor } from '../indexer';
-import type { BoardStore, TaskStore } from '../store';
+import type { BoardStore, MappingStore, TaskStore } from '../store';
 import { checkAiConnection, chooseAiService, clearApiKey, setApiKey } from './apiKey';
 import { createBoard } from './createBoard';
 import { importTasks } from './importTasks';
@@ -30,6 +30,10 @@ export interface CommandServices {
   apiKeys: ApiKeyStore;
   /** Sends requests to the AI service and model the user chose. */
   llm: LlmClient;
+  /** What mapping found for each task. */
+  mappings: MappingStore;
+  /** Services the user let receive code in this workspace. */
+  codeSharing: CodeSharingConsent;
 }
 
 /** Every command ID must have exactly one handler here. */
@@ -41,7 +45,7 @@ function handlersFor(services: CommandServices): Record<CommandId, (...args: nev
         importTasks(services, undefined, board.id),
       ),
     [COMMAND_IDS.switchBoard]: () => switchBoard(services),
-    [COMMAND_IDS.mapTasks]: mapTasks,
+    [COMMAND_IDS.mapTasks]: (target?: Parameters<typeof mapTasks>[1]) => mapTasks(services, target),
     [COMMAND_IDS.reindex]: () => reindex(services.symbols, services.indexCache),
     [COMMAND_IDS.openTarget]: openTarget,
     [COMMAND_IDS.viewSuggestion]: viewSuggestion,

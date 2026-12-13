@@ -41,3 +41,20 @@ export {
   similarFiles,
 } from './recheck';
 export type { RecheckItem, RecheckResult, RecheckSummary } from './recheck';
+export {
+  DEFAULT_BATCH_MAPPING,
+  describeMappingRun,
+  estimateMapping,
+  mapTasksInBatches,
+  reviewReasons,
+  splitIntoBatches,
+} from './batch';
+export type {
+  BatchMappingOptions,
+  BatchResult,
+  MapTasksInput,
+  MapTasksResult,
+  MappingClient,
+  TaskOutcome,
+  TaskOutcomeStatus,
+} from './batch';
