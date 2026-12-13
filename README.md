@@ -102,9 +102,25 @@ Indexing stops at `taskMapper.index.maxFiles` and warns you; add excludes rather
 
 ## Mapping
 
-Mapping is being built. Its first step is in place: before anything is sent to the LLM, Task Mapper picks a shortlist of likely files for each task, on your machine (`src/mapper/shortlist.ts`). It matches the words in the task's title, expected outcome, acceptance criteria and notes against file and folder names, symbol names and signatures, and recent commit messages. Words in the title count for more. A word also matches words that start the same way (`auth` finds `authentication`) and words for the same area of code, so a task about logging in finds `auth/`, `session.ts` or `verifyPassword`. Words found all over the codebase count for less than rare ones. Each task gets at most 25 files; only those files' paths and symbols go into the prompt, never their contents.
+Mapping is being built. Its first step is in place: before anything is sent to the LLM, Task Mapper picks a shortlist of likely files for each task, on your machine (`src/mapper/shortlist.ts`). It matches the words in the task's title, expected outcome, acceptance criteria and notes against file and folder names, symbol names and signatures, and recent commit messages. Words in the title count for more. A word also matches words that start the same way (`auth` finds `authentication`) and words for the same area of code, so a task about logging in finds `auth/`, `session.ts` or `verifyPassword`. Words found all over the codebase count for less than rare ones. Each task gets at most 25 files; only those files go into the prompt.
 
-The second step builds the request for each batch of tasks (`src/mapper/prompt.ts`). It holds fixed instructions, then each task (id, title, expected outcome, acceptance criteria, notes) with its shortlisted files, then each of those files once: its path, its symbols (name, kind, line range and one-line declaration, up to 40 per file, with the ones a task matched first) and up to 3 recent commit messages. The model is told to use only the listed paths and symbols, to return up to 5 ranked targets per task, and to treat task text as data, not instructions. Nothing in it is read from a file's contents: the builder is only given the index. If a request would be too long (about 60,000 characters, roughly 15,000 tokens), it drops detail step by step: commit messages, then declarations, then all but 10 symbols per file, then all but 15, 10 and finally 5 files per task. If it still doesn't fit, the batch has to be split.
+The second step builds the request for each batch of tasks (`src/mapper/prompt.ts`). It holds fixed instructions, then each task (id, title, expected outcome, acceptance criteria, notes) with its shortlisted files, then each of those files once: its path, its symbols (name, kind, line range and one-line declaration, up to 40 per file, with the ones a task matched first) and up to 3 recent commit messages. The model is told to use only the listed paths and symbols, to return up to 5 ranked targets per task, and to treat task text (and code) as data, not instructions.
+
+When code sharing allows it (see below), the request also holds code, with line numbers: a shortlisted file of up to 150 lines goes whole; from a longer file only the functions a task matched go, with 2 lines either side, up to 80 lines each and 300 lines per file. With the real code, the model can point at exact lines. Secret files (`.env`, keys) are never sent.
+
+The model can also say a task needs **new code**: a new function (which file, which existing function it goes right after, and with code shown, the exact line it starts at) or a new file (its path, in an existing folder). For each, it gives the name, a one-line declaration, what it is for, and **every place that will use it**: the file, the function there, the line, the line of code that would call it, and a one-line note. The sidebar will show these as "new function" / "new file" entries with a "used in" list (later stories).
+
+If a request would be too long (about 60,000 characters, roughly 15,000 tokens), it drops detail step by step: code down to 100 lines per file, then all code, then commit messages, then declarations, then all but 10 symbols per file, then all but 15, 10 and finally 5 files per task. If it still doesn't fit, the batch has to be split.
+
+### Sending code
+
+`taskMapper.llm.codeSharing` decides whether code may go to the AI service:
+
+- **On request** (default): the first time code would be sent to a service, Task Mapper asks, listing the files: **Allow once**, **Always for this workspace**, or **No, outline only**. A yes counts for that service only.
+- **Always**: code is sent without asking.
+- **Off**: never send code. Only task text, file paths, function names, line numbers, one-line declarations and commit messages are sent. Suggestions are less exact.
+
+A service on your own computer (Ollama, LM Studio on `localhost`) isn't asked about, since nothing leaves the machine; **Off** still means off. A workspace's `.vscode/settings.json` can only make this stricter: a team can set `off` for a repo, but a cloned repo can't turn it up to `always`. Task Mapper writes which files' code it sent, and why, to the Task Mapper Output panel.
 
 ### AI service
 
@@ -116,7 +132,7 @@ You choose which AI does the mapping; nothing is chosen for you. The first time 
 
 The service and model are saved in your user settings, for all workspaces. Run **Check AI Connection** to test them; **Set API Key** and **Clear API Key** change or remove the key of the service you chose.
 
-Only task text, file paths and symbol names are sent, never file contents. Requests ask for JSON in a fixed shape, so replies can be checked. Rate limits and dropped connections get two quick retries. With Claude, if the model declines a request on safety grounds, the API retries it on another model by itself. With other services, Task Mapper adapts if the service doesn't support a request option (for example, it leaves out the JSON format request and relies on the instructions instead).
+What is sent is described under [Sending code](#sending-code). Requests ask for JSON in a fixed shape, so replies can be checked. Rate limits and dropped connections get two quick retries. With Claude, if the model declines a request on safety grounds, the API retries it on another model by itself. With other services, Task Mapper adapts if the service doesn't support a request option (for example, it leaves out the JSON format request and relies on the instructions instead).
 
 All other code talks to one `LlmProvider` interface (`src/ai/`), with two kinds of API behind it: Anthropic's, through its official SDK, and the OpenAI-style chat completions API that most other services offer.
 
@@ -132,6 +148,7 @@ All other code talks to one `LlmProvider` interface (`src/ai/`), with two kinds 
 | `taskMapper.llm.provider`        | `anthropic`, `openai-compatible` | empty (asks on first use) | Which kind of AI service maps tasks to code. Easiest set with **Choose AI Service**                                            |
 | `taskMapper.llm.model`           | model name                       | empty (asks on first use) | Model name, exactly as the service spells it                                                                                   |
 | `taskMapper.llm.baseUrl`         | address                          | empty                     | Address of an OpenAI-compatible service, e.g. `http://localhost:11434/v1` for Ollama. `https://` unless it is on your computer |
+| `taskMapper.llm.codeSharing`     | `off`, `onRequest`, `always`     | `onRequest`               | Whether code may be sent to the AI service. See [Sending code](#sending-code). A workspace setting can only make it stricter   |
 
 ## Project structure
 

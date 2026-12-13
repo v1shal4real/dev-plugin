@@ -7,6 +7,8 @@ import * as vscode from 'vscode';
 import { CONFIG_SECTION, SETTING_KEYS } from '../constants';
 import { DEFAULT_ROLE, isRole } from '../models';
 import type { Role } from '../models';
+import { DEFAULT_CODE_SHARING, isCodeSharingMode, stricterMode } from '../ai/codeSharing';
+import type { CodeSharingMode } from '../ai/codeSharing';
 import { isLlmProviderId } from '../ai/llmProvider';
 import { normalizeBaseUrl } from '../ai/services';
 import type { LlmProviderId } from '../ai/llmProvider';
@@ -137,4 +139,22 @@ export async function saveLlmSettings(settings: ResolvedLlmSettings): Promise<vo
     settings.provider === 'openai-compatible' ? settings.baseUrl : undefined,
     target,
   );
+}
+
+/**
+ * Whether code may be sent to the AI service (`taskMapper.llm.codeSharing`,
+ * default `onRequest`). The user's own setting decides; workspace and folder
+ * settings can only make it stricter, so a team can turn sharing off in a
+ * repo, but a cloned repo cannot turn it up to `always`.
+ */
+export function getCodeSharingMode(): CodeSharingMode {
+  const inspected = vscode.workspace
+    .getConfiguration(CONFIG_SECTION)
+    .inspect<unknown>(SETTING_KEYS.llmCodeSharing);
+  const user = isCodeSharingMode(inspected?.globalValue)
+    ? inspected.globalValue
+    : DEFAULT_CODE_SHARING;
+  return [inspected?.workspaceValue, inspected?.workspaceFolderValue]
+    .filter(isCodeSharingMode)
+    .reduce<CodeSharingMode>(stricterMode, user);
 }

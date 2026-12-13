@@ -3,6 +3,8 @@
  *
  * Shortlists likely files locally, builds the mapping prompt, batches tasks, calls the LLM and validates returned paths and lines against the index.
  */
+export { codeExcerpt, isPrivateFile, readSources, uriForIndexedPath } from './codeSources';
+export type { CodeExcerpt, ExcerptLimits } from './codeSources';
 export { DEFAULT_MAPPING_PROMPT, buildMappingPrompt, estimateTokens } from './prompt';
 export type {
   BatchItem,

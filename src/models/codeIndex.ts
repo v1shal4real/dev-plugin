@@ -13,7 +13,7 @@ export type SymbolKind = (typeof SYMBOL_KINDS)[number];
 
 /**
  * A named piece of code in a file: a function, class, method, type and so on.
- * Only this outline goes to the LLM, never the code itself.
+ * This outline goes to the LLM; code goes too only if `taskMapper.llm.codeSharing` allows.
  */
 export interface CodeSymbol {
   /** For a class member, `ClassName.member`. */
