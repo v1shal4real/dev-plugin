@@ -66,6 +66,34 @@
           "type": "boolean",
           "default": true,
           "markdownDescription": "Add each file's recent commit messages (up to 5 from the last 30 days) to the index, to help match tasks to code. Only the first line of each message is kept. Needs `git`; skipped if it isn't installed or the folder isn't a git repository."
+        },
+        "taskMapper.llm.provider": {
+          "type": "string",
+          "enum": [
+            "",
+            "anthropic",
+            "openai-compatible"
+          ],
+          "default": "",
+          "scope": "application",
+          "enumDescriptions": [
+            "Not chosen yet: Task Mapper asks the first time it needs AI.",
+            "Claude, through the Anthropic API.",
+            "Any service with an OpenAI-style API (OpenAI, Gemini, Mistral, DeepSeek, Groq, OpenRouter, Ollama…). Set its address in `taskMapper.llm.baseUrl`."
+          ],
+          "markdownDescription": "Which AI service maps tasks to code. Easiest to set with **Task Mapper: Choose AI Service**, which also asks for the model and key. The key is kept in your OS keychain, never here. Only task text, file paths and symbol names are sent, never file contents."
+        },
+        "taskMapper.llm.model": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "markdownDescription": "Model name, exactly as the service spells it (e.g. `claude-sonnet-5-5`). Empty means not chosen yet: Task Mapper asks the first time it needs AI."
+        },
+        "taskMapper.llm.baseUrl": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "markdownDescription": "Address of the OpenAI-compatible service, up to but not including `/chat/completions`, e.g. `https://api.openai.com/v1` or `http://localhost:11434/v1` for Ollama. Only used when `taskMapper.llm.provider` is `openai-compatible`. Must be `https://` unless it is on this computer."
         }
       }
     },
@@ -103,6 +131,26 @@
       {
         "command": "taskMapper.viewSuggestion",
         "title": "View Suggestion",
+        "category": "Task Mapper"
+      },
+      {
+        "command": "taskMapper.chooseAiService",
+        "title": "Choose AI Service",
+        "category": "Task Mapper"
+      },
+      {
+        "command": "taskMapper.setApiKey",
+        "title": "Set API Key",
+        "category": "Task Mapper"
+      },
+      {
+        "command": "taskMapper.clearApiKey",
+        "title": "Clear API Key",
+        "category": "Task Mapper"
+      },
+      {
+        "command": "taskMapper.checkAiConnection",
+        "title": "Check AI Connection",
         "category": "Task Mapper"
       }
     ],
@@ -183,6 +231,7 @@
     "serialize-javascript": "^7.0.6"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "ignore": "^7.0.17",
     "papaparse": "^5.7.1",
     "web-tree-sitter": "^0.27.2",

@@ -16,6 +16,10 @@ export const COMMAND_IDS = {
   reindex: 'taskMapper.reindex',
   openTarget: 'taskMapper.openTarget',
   viewSuggestion: 'taskMapper.viewSuggestion',
+  chooseAiService: 'taskMapper.chooseAiService',
+  setApiKey: 'taskMapper.setApiKey',
+  clearApiKey: 'taskMapper.clearApiKey',
+  checkAiConnection: 'taskMapper.checkAiConnection',
 } as const;
 
 export type CommandId = (typeof COMMAND_IDS)[keyof typeof COMMAND_IDS];
@@ -29,4 +33,7 @@ export const SETTING_KEYS = {
   indexMaxFileSizeKB: 'index.maxFileSizeKB',
   indexExclude: 'index.exclude',
   indexGitContext: 'index.gitContext',
+  llmProvider: 'llm.provider',
+  llmModel: 'llm.model',
+  llmBaseUrl: 'llm.baseUrl',
 } as const;
