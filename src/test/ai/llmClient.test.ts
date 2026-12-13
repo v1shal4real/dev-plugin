@@ -5,6 +5,7 @@ import {
   LlmError,
   MAPPING_RESPONSE_SCHEMA,
   PROGRESS_RESPONSE_SCHEMA,
+  RECHECK_RESPONSE_SCHEMA,
   askForApiKey,
   checkApiKey,
   secretKey,
@@ -271,8 +272,9 @@ suite('LlmClient', () => {
     await t.client.sendMappingRequest(prompt, { retries: 0 });
     await t.client.sendSuggestionRequest(prompt);
     await t.client.sendProgressRequest(prompt);
+    await t.client.sendRecheckRequest(prompt);
 
-    const [mapping, suggestion, progress] = t.built[0].requests;
+    const [mapping, suggestion, progress, recheck] = t.built[0].requests;
     assert.strictEqual(mapping.system, 'Instructions');
     assert.strictEqual(mapping.prompt, 'Tasks and file paths');
     assert.strictEqual(mapping.schema, MAPPING_RESPONSE_SCHEMA);
@@ -281,6 +283,7 @@ suite('LlmClient', () => {
     assert.strictEqual(suggestion.schema, undefined, 'a suggestion is a plain-text patch');
     assert.strictEqual(suggestion.effort, 'high');
     assert.strictEqual(progress.schema, PROGRESS_RESPONSE_SCHEMA);
+    assert.strictEqual(recheck.schema, RECHECK_RESPONSE_SCHEMA);
     for (const request of t.built[0].requests) {
       assert.ok(request.maxTokens > 0);
     }
@@ -323,6 +326,7 @@ suite('LLM response schemas', () => {
   test('follow the structured-output rules', () => {
     assertStrict(MAPPING_RESPONSE_SCHEMA, 'mapping');
     assertStrict(PROGRESS_RESPONSE_SCHEMA, 'progress');
+    assertStrict(RECHECK_RESPONSE_SCHEMA, 'recheck');
   });
 });
 

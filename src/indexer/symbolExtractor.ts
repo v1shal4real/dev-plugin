@@ -180,6 +180,7 @@ function entry(
     language,
     sizeBytes: file.size,
     contentHash: file.contentHash,
+    ...(file.lineCount === undefined ? {} : { lineCount: file.lineCount }),
     source,
     symbols,
   };

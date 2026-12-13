@@ -49,6 +49,8 @@ export interface IndexedFile {
   sizeBytes: number;
   /** SHA-256 of the file's bytes, hex. A file is read again only when this changes. */
   contentHash: string;
+  /** Number of lines, so line ranges from the AI can be checked. Missing in hand-made entries. */
+  lineCount?: number;
   /** `none` means the file is kept by path only. */
   source: SymbolSource;
   symbols: CodeSymbol[];

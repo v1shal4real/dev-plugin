@@ -7,7 +7,11 @@ import type { ApiKeyStore } from './apiKeys';
 import { LlmError } from './llmProvider';
 import type { LlmProvider, LlmRequest, LlmResponse } from './llmProvider';
 import { OpenAiCompatibleProvider } from './openAiCompatibleProvider';
-import { MAPPING_RESPONSE_SCHEMA, PROGRESS_RESPONSE_SCHEMA } from './schemas';
+import {
+  MAPPING_RESPONSE_SCHEMA,
+  PROGRESS_RESPONSE_SCHEMA,
+  RECHECK_RESPONSE_SCHEMA,
+} from './schemas';
 import { apiKeyId, needsApiKey, serviceLabel } from './services';
 import { runAiSetup } from './setup';
 
@@ -51,7 +55,13 @@ export interface LlmClientOptions {
 }
 
 /** Output budgets per request type, in tokens. */
-const MAX_TOKENS = { mapping: 16000, suggestion: 16000, progress: 4000, check: 64 } as const;
+const MAX_TOKENS = {
+  mapping: 16000,
+  recheck: 4000,
+  suggestion: 16000,
+  progress: 4000,
+  check: 64,
+} as const;
 
 /**
  * The one way the extension sends requests to an LLM. Picks the service and
@@ -136,6 +146,23 @@ export class LlmClient implements vscode.Disposable {
         ...prompt,
         schema: MAPPING_RESPONSE_SCHEMA,
         maxTokens: MAX_TOKENS.mapping,
+        effort: 'medium',
+        retries: options.retries,
+      },
+      options.signal,
+    );
+  }
+
+  /**
+   * Asks the model to look again at the parts of a mapping reply that failed
+   * the index checks: discard, fix or turn into new code (see `buildRecheckPrompt`).
+   */
+  sendRecheckRequest(prompt: LlmPrompt, options: SendOptions = {}): Promise<LlmResponse> {
+    return this.send(
+      {
+        ...prompt,
+        schema: RECHECK_RESPONSE_SCHEMA,
+        maxTokens: MAX_TOKENS.recheck,
         effort: 'medium',
         retries: options.retries,
       },
