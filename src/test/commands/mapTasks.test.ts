@@ -2,9 +2,8 @@ import * as assert from 'assert';
 import * as vscode from 'vscode';
 import { ApiKeyStore, CodeSharingConsent, LlmClient, LlmError } from '../../ai';
 import type { LlmProvider, LlmRequest, LlmResponse } from '../../ai';
-import type { CommandServices } from '../../commands';
 import { mapTasks } from '../../commands/mapTasks';
-import type { MapTasksUi } from '../../commands/mapTasks';
+import type { MapTasksServices, MapTasksUi } from '../../commands/mapTasks';
 import { CONFIG_SECTION, SETTING_KEYS } from '../../constants';
 import type { IndexCache, SymbolExtractor } from '../../indexer';
 import type { CodeIndex } from '../../models';
@@ -93,7 +92,7 @@ async function setup(answers: Answer[] = [byTitle]) {
     readSettings: () => ({ provider: 'anthropic', model: provider.model }),
     createProvider: () => provider,
   });
-  const services: CommandServices = {
+  const services: MapTasksServices = {
     boards,
     tasks,
     mappings: new MappingStore(storage),

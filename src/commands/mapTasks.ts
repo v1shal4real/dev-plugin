@@ -22,6 +22,9 @@ import {
 import type { CommandServices } from './index';
 import { reindex } from './reindex';
 
+/** What mapping needs from the shared services: everything but the views. */
+export type MapTasksServices = Omit<CommandServices, 'taskModal'>;
+
 /** Above this many tasks, the user is asked before anything is sent (spec: UC3). */
 export const CONFIRM_ABOVE = 50;
 
@@ -75,7 +78,7 @@ export interface MapTasksCommandOptions {
  * batch by batch, so a failure or cancel keeps what was already done.
  */
 export async function mapTasks(
-  services: CommandServices,
+  services: MapTasksServices,
   target?: MapTarget,
   options: MapTasksCommandOptions = {},
 ): Promise<MapTasksResult | undefined> {
@@ -243,7 +246,7 @@ export async function mapTasks(
 }
 
 /** The saved index, or a fresh one if there is none yet (spec: built first if missing). */
-async function loadIndex(services: CommandServices): Promise<CodeIndex | undefined> {
+async function loadIndex(services: MapTasksServices): Promise<CodeIndex | undefined> {
   const saved = await services.indexCache.load();
   if (saved && saved.files.length > 0) {
     return saved;
@@ -261,7 +264,7 @@ async function loadIndex(services: CommandServices): Promise<CodeIndex | undefin
 
 /** Sets a task's status and note from its outcome. */
 async function saveOutcome(
-  services: CommandServices,
+  services: MapTasksServices,
   boardId: string,
   outcome: TaskOutcome,
   previous: TaskStatus | undefined,

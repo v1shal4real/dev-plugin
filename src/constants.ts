@@ -12,6 +12,7 @@ export const COMMAND_IDS = {
   importTasks: 'taskMapper.importTasks',
   createBoard: 'taskMapper.createBoard',
   switchBoard: 'taskMapper.switchBoard',
+  openTask: 'taskMapper.openTask',
   mapTasks: 'taskMapper.mapTasks',
   reindex: 'taskMapper.reindex',
   openTarget: 'taskMapper.openTarget',

@@ -2,6 +2,7 @@ import * as assert from 'assert';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { importTasks } from '../../commands/importTasks';
+import { COMMAND_IDS } from '../../constants';
 import { BoardStore, TaskStore } from '../../store';
 import { TaskTreeProvider, groupByStatus } from '../../views';
 import type { StatusNode, TaskTreeNode } from '../../views';
@@ -58,6 +59,8 @@ suite('TaskTreeProvider', () => {
     assert.strictEqual(first.description, 'Not Mapped · Row 2');
     assert.ok(first.iconPath instanceof vscode.ThemeIcon);
     assert.strictEqual(first.collapsibleState, vscode.TreeItemCollapsibleState.None);
+    assert.strictEqual(first.command?.command, COMMAND_IDS.openTask, 'click opens the task modal');
+    assert.deepStrictEqual(first.command?.arguments, [children[0]]);
     assert.strictEqual(provider.getParent(children[0])?.kind, 'status');
     provider.dispose();
   });
