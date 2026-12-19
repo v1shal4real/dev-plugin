@@ -32,7 +32,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const llm = new LlmClient(apiKeys);
   context.subscriptions.push(llm);
 
-  registerViews(context, { boards, tasks });
+  const { taskModal } = registerViews(context, { boards, tasks, mappings });
   // Which services may receive code, remembered per workspace.
   const codeSharing = new CodeSharingConsent(context.workspaceState);
   registerCommands(context, {
@@ -44,6 +44,7 @@ export function activate(context: vscode.ExtensionContext): void {
     apiKeys,
     llm,
     codeSharing,
+    taskModal,
   });
   context.subscriptions.push(onDidChangeRole((role) => log.info(`Role changed to ${role}.`)));
 

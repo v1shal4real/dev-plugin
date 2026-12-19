@@ -138,6 +138,12 @@
         "category": "Task Mapper"
       },
       {
+        "command": "taskMapper.openTask",
+        "title": "Open Task",
+        "category": "Task Mapper",
+        "icon": "$(link-external)"
+      },
+      {
         "command": "taskMapper.mapTasks",
         "title": "Map Tasks to Code",
         "category": "Task Mapper",
@@ -194,6 +200,11 @@
         }
       ],
       "view/item/context": [
+        {
+          "command": "taskMapper.openTask",
+          "when": "view == taskMapper.tasks && viewItem == taskMapper.task",
+          "group": "0_open"
+        },
         {
           "command": "taskMapper.mapTasks",
           "when": "view == taskMapper.tasks && viewItem == taskMapper.task",

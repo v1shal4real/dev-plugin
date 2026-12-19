@@ -9,11 +9,13 @@ import type { CommandId } from '../constants';
 import type { ApiKeyStore, CodeSharingConsent, LlmClient } from '../ai';
 import type { IndexCache, SymbolExtractor } from '../indexer';
 import type { BoardStore, MappingStore, TaskStore } from '../store';
+import type { TaskModal } from '../views';
 import { checkAiConnection, chooseAiService, clearApiKey, setApiKey } from './apiKey';
 import { createBoard } from './createBoard';
 import { importTasks } from './importTasks';
 import { mapTasks } from './mapTasks';
 import { openTarget } from './openTarget';
+import { openTask } from './openTask';
 import { reindex } from './reindex';
 import { switchBoard } from './switchBoard';
 import { viewSuggestion } from './viewSuggestion';
@@ -34,6 +36,8 @@ export interface CommandServices {
   mappings: MappingStore;
   /** Services the user let receive code in this workspace. */
   codeSharing: CodeSharingConsent;
+  /** Jira-style task modals. */
+  taskModal: TaskModal;
 }
 
 /** Every command ID must have exactly one handler here. */
@@ -45,6 +49,7 @@ function handlersFor(services: CommandServices): Record<CommandId, (...args: nev
         importTasks(services, undefined, board.id),
       ),
     [COMMAND_IDS.switchBoard]: () => switchBoard(services),
+    [COMMAND_IDS.openTask]: (target?: Parameters<typeof openTask>[1]) => openTask(services, target),
     [COMMAND_IDS.mapTasks]: (target?: Parameters<typeof mapTasks>[1]) => mapTasks(services, target),
     [COMMAND_IDS.reindex]: () => reindex(services.symbols, services.indexCache),
     [COMMAND_IDS.openTarget]: openTarget,

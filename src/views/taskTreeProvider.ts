@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { COMMAND_IDS } from '../constants';
 import { TASK_STATUSES, TASK_STATUS_LABELS } from '../models';
 import type { Task, TaskStatus } from '../models';
 import type { BoardStore, TaskStore } from '../store';
@@ -122,6 +123,11 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskTreeNode>, 
     item.iconPath = statusIcon(task.status);
     item.tooltip = taskTooltip(task);
     item.contextValue = 'taskMapper.task';
+    item.command = {
+      command: COMMAND_IDS.openTask,
+      title: 'Open Task',
+      arguments: [node],
+    };
     return item;
   }
 

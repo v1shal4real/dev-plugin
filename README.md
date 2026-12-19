@@ -35,6 +35,7 @@ Open the Command Palette (Cmd/Ctrl+Shift+P) and type **Task Mapper**. Commands m
 | Import Tasks        | Everyone    | Read a CSV or Excel task file into the active work board and report what was saved and which rows were skipped      |
 | Create Board        | Leader only | Create a named work board (e.g. "Sprint 12"), make it active, then pick a task file to import into it               |
 | Switch Board        | Everyone    | Choose the active work board: the one imports go into and the sidebar shows                                         |
+| Open Task           | Everyone    | Open a task in its own tab, laid out like a Jira ticket (also: click a task in the sidebar)                         |
 | Map Tasks to Code   | Everyone    | Find the files, functions and lines each task touches, in batches; sets each task to Mapped, Needs Review or Failed |
 | Re-index Workspace  | Everyone    | Build the code index (files, symbols, recent commits), reading only files changed since the last run                |
 | Open Target         | Everyone    | Open a task's target file at the right line (placeholder)                                                           |
@@ -75,7 +76,18 @@ Tasks live on work boards, saved per workspace so they survive reloads. One boar
 
 The **Tasks** view in the Task Mapper sidebar shows the active board, with its name beside the view title. Tasks are grouped under status headers (Not Mapped, Mapped, Done and so on) in workflow order, each with its task count; statuses with no tasks are left out. Each task shows its title, a status icon and label, and its row in the source file. Hover a task for its ID, expected outcome and number of acceptance criteria.
 
-Newly imported tasks are all **Not Mapped**. The wand button at the top of the view runs **Map Tasks to Code**, and right-clicking a task maps just that task. Hover a task that needs review or failed to see why. The view updates as soon as you import, switch boards or a task changes. With no board, or an empty one, it shows an **Import Tasks** button.
+Click a task to open it (see [Task modal](#task-modal)). Newly imported tasks are all **Not Mapped**. The wand button at the top of the view runs **Map Tasks to Code**, and right-clicking a task maps just that task. Hover a task that needs review or failed to see why. The view updates as soon as you import, switch boards or a task changes. With no board, or an empty one, it shows an **Import Tasks** button.
+
+## Task modal
+
+Click a task in the sidebar (or run **Task Mapper: Open Task** and pick one) to open it in its own editor tab, laid out like a Jira ticket. Opening a task that is already open brings its tab to the front.
+
+- **Left side:** the expected outcome, the AI's brief, the acceptance criteria and notes from the task file. A task that needs review or failed says why at the top, and if the AI asked a question, it is shown too.
+- **Targets:** the places in existing code the task will change, best match first. Each shows the file and function, its lines (e.g. `L42–88`, or "2 chunks" when there are several), how sure the AI is, and why it picked it. **Open** jumps there (Open Target, a later story). A place the AI fixed on re-check has a **Corrected** badge; click it to see what the AI first said, what was wrong and its reason.
+- **New code:** functions and files the task needs that don't exist yet, with where each goes, its declaration and every place that will use it.
+- **Right side:** status, assignee, a progress bar (0–100%, from the AI's last check against the acceptance criteria), the board, task ID, source row and when it was mapped. A task with no acceptance criteria shows "No criteria" instead of a bar. **Map this task** (or **Map again**) runs Map Tasks to Code for just this task.
+
+The tab updates by itself when the task or its mapping changes, and closes if the task is removed. It uses your VS Code theme. Everything shown is treated as plain text, and the page can't load or run anything of its own beyond its buttons, so text in a task file or an AI answer can't run code. Status buttons (Start work and so on) come in a later story.
 
 ## Indexing
 

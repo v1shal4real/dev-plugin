@@ -20,7 +20,7 @@ import {
   apiKeyId,
 } from '../ai';
 import type { CodeSharingAnswer, LlmProvider, LlmRequest, LlmResponse } from '../ai';
-import type { CommandServices } from '../commands';
+import type { MapTasksServices } from '../commands/mapTasks';
 import { mapTasks } from '../commands/mapTasks';
 import { CONFIG_SECTION, SETTING_KEYS } from '../constants';
 import type { IndexCache, SymbolExtractor } from '../indexer';
@@ -251,7 +251,7 @@ async function newWorkspace() {
       return service;
     },
   });
-  const commandServices: CommandServices = {
+  const commandServices: MapTasksServices = {
     boards,
     tasks,
     mappings: new MappingStore(storage),
