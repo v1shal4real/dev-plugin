@@ -30,20 +30,21 @@ Install the recommended VS Code extensions (ESLint, Prettier) when prompted: fil
 
 Open the Command Palette (Cmd/Ctrl+Shift+P) and type **Task Mapper**. Commands marked _placeholder_ show a "coming soon" notification for now.
 
-| Command             | Who         | Will do                                                                                                             |
-| ------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
-| Import Tasks        | Everyone    | Read a CSV or Excel task file into the active work board and report what was saved and which rows were skipped      |
-| Create Board        | Leader only | Create a named work board (e.g. "Sprint 12"), make it active, then pick a task file to import into it               |
-| Switch Board        | Everyone    | Choose the active work board: the one imports go into and the sidebar shows                                         |
-| Open Task           | Everyone    | Open a task in its own tab, laid out like a Jira ticket (also: click a task in the sidebar)                         |
-| Map Tasks to Code   | Everyone    | Find the files, functions and lines each task touches, in batches; sets each task to Mapped, Needs Review or Failed |
-| Re-index Workspace  | Everyone    | Build the code index (files, symbols, recent commits), reading only files changed since the last run                |
-| Open Target         | Everyone    | Open a task's target file at the right line (placeholder)                                                           |
-| View Suggestion     | Everyone    | Show the AI-suggested fix in a side-by-side diff (placeholder)                                                      |
-| Choose AI Service   | Everyone    | Pick the AI service, then the model, then paste its API key. Run it again any time to switch                        |
-| Set API Key         | Everyone    | Save or replace the API key for the AI service you chose. It goes into your OS keychain, not settings               |
-| Clear API Key       | Everyone    | Remove the stored API key                                                                                           |
-| Check AI Connection | Everyone    | Send one tiny test request (no code, no tasks) and say which model answered, or what went wrong                     |
+| Command               | Who         | Will do                                                                                                              |
+| --------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| Import Tasks          | Everyone    | Read a CSV or Excel task file into the active work board and report what was saved and which rows were skipped       |
+| Create Board          | Leader only | Create a named work board (e.g. "Sprint 12"), make it active, then pick a task file to import into it                |
+| Switch Board          | Everyone    | Choose the active work board: the one imports go into and the sidebar shows                                          |
+| Open Task             | Everyone    | Open a task in its own tab, laid out like a Jira ticket (also: click a task in the sidebar)                          |
+| Map Tasks to Code     | Everyone    | Find the files, functions and lines each task touches, in batches; sets each task to Mapped, Needs Review or Failed  |
+| Re-index Workspace    | Everyone    | Build the code index (files, symbols, recent commits), reading only files changed since the last run                 |
+| Open Target           | Everyone    | Open a place a task will change, at its lines, with "1 of N" to step through its chunks (also: Open in a task's tab) |
+| Next / Previous Chunk | Everyone    | Move to the next or previous chunk of the open target (`Ctrl+Alt+↓` / `Ctrl+Alt+↑` on Mac)                           |
+| View Suggestion       | Everyone    | Show the AI-suggested fix in a side-by-side diff (placeholder)                                                       |
+| Choose AI Service     | Everyone    | Pick the AI service, then the model, then paste its API key. Run it again any time to switch                         |
+| Set API Key           | Everyone    | Save or replace the API key for the AI service you chose. It goes into your OS keychain, not settings                |
+| Clear API Key         | Everyone    | Remove the stored API key                                                                                            |
+| Check AI Connection   | Everyone    | Send one tiny test request (no code, no tasks) and say which model answered, or what went wrong                      |
 
 ## Task files
 
@@ -83,11 +84,22 @@ Click a task to open it (see [Task modal](#task-modal)). Newly imported tasks ar
 Click a task in the sidebar (or run **Task Mapper: Open Task** and pick one) to open it in its own editor tab, laid out like a Jira ticket. Opening a task that is already open brings its tab to the front.
 
 - **Left side:** the expected outcome, the AI's brief, the acceptance criteria and notes from the task file. A task that needs review or failed says why at the top, and if the AI asked a question, it is shown too.
-- **Targets:** the places in existing code the task will change, best match first. Each shows the file and function, its lines (e.g. `L42–88`, or "2 chunks" when there are several), how sure the AI is, and why it picked it. **Open** jumps there (Open Target, a later story). A place the AI fixed on re-check has a **Corrected** badge; click it to see what the AI first said, what was wrong and its reason.
+- **Targets:** the places in existing code the task will change, best match first. Each shows the file and function, its lines (e.g. `L42–88`, or "2 chunks" when there are several), how sure the AI is, and why it picked it. **Open** jumps there (see [Going to the code](#going-to-the-code)). A place the AI fixed on re-check has a **Corrected** badge; click it to see what the AI first said, what was wrong and its reason.
 - **New code:** functions and files the task needs that don't exist yet, with where each goes, its declaration and every place that will use it.
 - **Right side:** status, assignee, a progress bar (0–100%, from the AI's last check against the acceptance criteria), the board, task ID, source row and when it was mapped. A task with no acceptance criteria shows "No criteria" instead of a bar. **Map this task** (or **Map again**) runs Map Tasks to Code for just this task.
 
 The tab updates by itself when the task or its mapping changes, and closes if the task is removed. It uses your VS Code theme. Everything shown is treated as plain text, and the page can't load or run anything of its own beyond its buttons, so text in a task file or an AI answer can't run code. Status buttons (Start work and so on) come in a later story.
+
+## Going to the code
+
+**Open** in a task's tab, or **Task Mapper: Open Target** from the Command Palette (it lists every mapped place on the board), opens the file and goes to the place the task will change:
+
+- The first chunk of lines is highlighted, the cursor goes to its first line and it is scrolled to the middle of the screen. Nothing is selected, so typing can't replace the code.
+- The status bar shows where you are, e.g. **1 of 3**, with up and down arrows when a place has more than one chunk. **Next** after the last chunk goes back to the first. Keyboard: `Ctrl+Alt+↓` / `Ctrl+Alt+↑` on Mac, `Alt+Page Down` / `Alt+Page Up` elsewhere, only while a chunk is highlighted (change them in Keyboard Shortcuts: search "Task Mapper").
+- Hover **1 of 3** to see the task and the lines; click it to stop highlighting. Switching to another file hides it, and coming back shows it again. Closing the file or opening another place ends it.
+- A place that is the whole file opens at the top.
+- If the file has unsaved changes, it opens as it is in the editor.
+- **If the code has changed since mapping:** lines past the end of the file are moved to the nearest lines and a warning offers **Map Again**; a file that was moved or deleted gives a "Target no longer exists" warning with **Map Again**, never an error. Following a function that moved within its file comes with line drift detection (DEV-36).
 
 ## Indexing
 
