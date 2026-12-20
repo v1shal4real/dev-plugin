@@ -23,7 +23,7 @@ import type { CommandServices } from './index';
 import { reindex } from './reindex';
 
 /** What mapping needs from the shared services: everything but the views. */
-export type MapTasksServices = Omit<CommandServices, 'taskModal'>;
+export type MapTasksServices = Omit<CommandServices, 'taskModal' | 'chunkNavigator'>;
 
 /** Above this many tasks, the user is asked before anything is sent (spec: UC3). */
 export const CONFIRM_ABOVE = 50;

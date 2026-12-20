@@ -9,7 +9,7 @@ import type { CommandId } from '../constants';
 import type { ApiKeyStore, CodeSharingConsent, LlmClient } from '../ai';
 import type { IndexCache, SymbolExtractor } from '../indexer';
 import type { BoardStore, MappingStore, TaskStore } from '../store';
-import type { TaskModal } from '../views';
+import type { ChunkNavigator, TaskModal } from '../views';
 import { checkAiConnection, chooseAiService, clearApiKey, setApiKey } from './apiKey';
 import { createBoard } from './createBoard';
 import { importTasks } from './importTasks';
@@ -38,6 +38,8 @@ export interface CommandServices {
   codeSharing: CodeSharingConsent;
   /** Jira-style task modals. */
   taskModal: TaskModal;
+  /** "1 of N" chunk navigation in the editor. */
+  chunkNavigator: ChunkNavigator;
 }
 
 /** Every command ID must have exactly one handler here. */
@@ -52,7 +54,11 @@ function handlersFor(services: CommandServices): Record<CommandId, (...args: nev
     [COMMAND_IDS.openTask]: (target?: Parameters<typeof openTask>[1]) => openTask(services, target),
     [COMMAND_IDS.mapTasks]: (target?: Parameters<typeof mapTasks>[1]) => mapTasks(services, target),
     [COMMAND_IDS.reindex]: () => reindex(services.symbols, services.indexCache),
-    [COMMAND_IDS.openTarget]: openTarget,
+    [COMMAND_IDS.openTarget]: (args?: Parameters<typeof openTarget>[1]) =>
+      openTarget(services, args),
+    [COMMAND_IDS.nextChunk]: () => services.chunkNavigator.next(),
+    [COMMAND_IDS.previousChunk]: () => services.chunkNavigator.previous(),
+    [COMMAND_IDS.stopChunkNavigation]: () => services.chunkNavigator.stop(),
     [COMMAND_IDS.viewSuggestion]: viewSuggestion,
     [COMMAND_IDS.chooseAiService]: () => chooseAiService(services.apiKeys),
     [COMMAND_IDS.setApiKey]: () => setApiKey(services.apiKeys),

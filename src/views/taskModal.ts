@@ -19,11 +19,13 @@ export interface TaskModalSources {
 /** Runs a command. Tests pass their own to see what a button would do. */
 export type RunCommand = (command: string, ...args: unknown[]) => Thenable<unknown>;
 
-/** What the modal's Open button passes to Open Target. */
+/** Which target Open Target opens. The modal's Open button passes the first three. */
 export interface OpenTargetArgs {
   boardId: string;
   taskId: string;
   targetIndex: number;
+  /** The chunk to start at; the first if left out. */
+  chunkIndex?: number;
 }
 
 interface OpenPanel {

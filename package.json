@@ -160,6 +160,23 @@
         "category": "Task Mapper"
       },
       {
+        "command": "taskMapper.nextChunk",
+        "title": "Next Chunk",
+        "category": "Task Mapper",
+        "icon": "$(chevron-down)"
+      },
+      {
+        "command": "taskMapper.previousChunk",
+        "title": "Previous Chunk",
+        "category": "Task Mapper",
+        "icon": "$(chevron-up)"
+      },
+      {
+        "command": "taskMapper.stopChunkNavigation",
+        "title": "Stop Highlighting Chunk",
+        "category": "Task Mapper"
+      },
+      {
         "command": "taskMapper.viewSuggestion",
         "title": "View Suggestion",
         "category": "Task Mapper"
@@ -190,6 +207,18 @@
         {
           "command": "taskMapper.createBoard",
           "when": "config.taskMapper.role == leader"
+        },
+        {
+          "command": "taskMapper.nextChunk",
+          "when": "taskMapper.chunkNavigatorActive"
+        },
+        {
+          "command": "taskMapper.previousChunk",
+          "when": "taskMapper.chunkNavigatorActive"
+        },
+        {
+          "command": "taskMapper.stopChunkNavigation",
+          "when": "taskMapper.chunkNavigatorActive"
         }
       ],
       "view/title": [
@@ -212,6 +241,20 @@
         }
       ]
     },
+    "keybindings": [
+      {
+        "command": "taskMapper.nextChunk",
+        "key": "alt+pagedown",
+        "mac": "ctrl+alt+down",
+        "when": "editorTextFocus && taskMapper.chunkNavigatorActive"
+      },
+      {
+        "command": "taskMapper.previousChunk",
+        "key": "alt+pageup",
+        "mac": "ctrl+alt+up",
+        "when": "editorTextFocus && taskMapper.chunkNavigatorActive"
+      }
+    ],
     "viewsContainers": {
       "activitybar": [
         {
