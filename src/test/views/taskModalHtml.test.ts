@@ -187,6 +187,26 @@ suite('Task modal page', () => {
     assert.ok(!/\sstyle="/.test(html), 'no inline style attributes (the policy would block them)');
   });
 
+  test('shows the status buttons that apply, with one main button', () => {
+    const buttons = (status: Task['status']) =>
+      [
+        ...render(task({ status }), mapping()).matchAll(
+          /<button class="(\w+)" data-action="(\w+)"(?: data-transition="(\w+)")?/g,
+        ),
+      ]
+        .filter((m) => m[2] !== 'openTarget')
+        .map((m) => `${m[1] === 'primary' ? '*' : ''}${m[3] ?? m[2]}`);
+
+    assert.deepStrictEqual(buttons('mapped'), ['*startWork', 'mapTask']);
+    assert.deepStrictEqual(buttons('to_do'), ['*startWork', 'mapTask']);
+    assert.deepStrictEqual(buttons('needs_review'), ['*mapTask', 'startWork']);
+    assert.deepStrictEqual(buttons('in_development'), ['*submitForReview', 'mapTask']);
+    assert.deepStrictEqual(buttons('in_review'), ['*approve', 'requestChanges', 'mapTask']);
+    assert.deepStrictEqual(buttons('done'), ['mapTask']);
+    assert.deepStrictEqual(buttons('mapping'), ['mapTask']);
+    assert.ok(render(task({ status: 'in_review' })).includes('>Request Changes</button>'));
+  });
+
   test('escapeHtml and describeChunk', () => {
     assert.strictEqual(escapeHtml(`a&b<c>"d'`), 'a&amp;b&lt;c&gt;&quot;d&#39;');
     assert.strictEqual(describeChunk({ startLine: 4, endLine: 4 }), 'L4');
@@ -194,10 +214,15 @@ suite('Task modal page', () => {
   });
 
   test('accepts only the messages the page sends', () => {
-    assert.deepStrictEqual(parseModalMessage({ type: 'mapTask' }, 0), { type: 'mapTask' });
-    assert.deepStrictEqual(parseModalMessage({ type: 'openTarget', index: 1 }, 2), {
+    const allowed = { targetCount: 2, status: 'in_review' as const };
+    assert.deepStrictEqual(parseModalMessage({ type: 'mapTask' }, allowed), { type: 'mapTask' });
+    assert.deepStrictEqual(parseModalMessage({ type: 'openTarget', index: 1 }, allowed), {
       type: 'openTarget',
       index: 1,
+    });
+    assert.deepStrictEqual(parseModalMessage({ type: 'transition', id: 'approve' }, allowed), {
+      type: 'transition',
+      id: 'approve',
     });
     for (const bad of [
       undefined,
@@ -208,8 +233,11 @@ suite('Task modal page', () => {
       { type: 'openTarget', index: -1 },
       { type: 'openTarget', index: 0.5 },
       { type: 'openTarget', index: '0' },
+      { type: 'transition', id: 'startWork' },
+      { type: 'transition', id: 'deleteEverything' },
+      { type: 'transition' },
     ]) {
-      assert.strictEqual(parseModalMessage(bad, 2), undefined, JSON.stringify(bad));
+      assert.strictEqual(parseModalMessage(bad, allowed), undefined, JSON.stringify(bad));
     }
   });
 });

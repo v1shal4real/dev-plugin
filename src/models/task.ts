@@ -28,6 +28,61 @@ export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
   stale: 'Stale',
 };
 
+/** A move along the base workflow, To Do → In Development → In Review → Done (spec: 1.12). */
+export interface StatusTransition {
+  id: TransitionId;
+  /** Button and command title, e.g. "Start Work". */
+  label: string;
+  /** Statuses it can be used from. */
+  from: readonly TaskStatus[];
+  to: TaskStatus;
+}
+
+export const TRANSITION_IDS = [
+  'startWork',
+  'submitForReview',
+  'approve',
+  'requestChanges',
+] as const;
+
+export type TransitionId = (typeof TRANSITION_IDS)[number];
+
+/**
+ * The base workflow. Work can start from To Do or from any mapping status
+ * (mapping never sets To Do, so a mapped task is ready to start), but not while
+ * the task is being mapped. Listed in the order buttons are shown.
+ */
+export const TRANSITIONS: Record<TransitionId, StatusTransition> = {
+  startWork: {
+    id: 'startWork',
+    label: 'Start Work',
+    from: ['to_do', 'not_mapped', 'mapped', 'needs_review', 'failed', 'stale'],
+    to: 'in_development',
+  },
+  submitForReview: {
+    id: 'submitForReview',
+    label: 'Submit for Review',
+    from: ['in_development'],
+    to: 'in_review',
+  },
+  approve: { id: 'approve', label: 'Approve', from: ['in_review'], to: 'done' },
+  requestChanges: {
+    id: 'requestChanges',
+    label: 'Request Changes',
+    from: ['in_review'],
+    to: 'in_development',
+  },
+};
+
+export function isTransitionId(value: unknown): value is TransitionId {
+  return typeof value === 'string' && (TRANSITION_IDS as readonly string[]).includes(value);
+}
+
+/** The moves a task in `status` can make, in button order. */
+export function transitionsFrom(status: TaskStatus): StatusTransition[] {
+  return TRANSITION_IDS.map((id) => TRANSITIONS[id]).filter((t) => t.from.includes(status));
+}
+
 /** Status of a newly imported task: it has not been mapped to code yet. */
 export const INITIAL_TASK_STATUS: TaskStatus = 'not_mapped';
 

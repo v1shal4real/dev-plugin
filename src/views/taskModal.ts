@@ -109,15 +109,17 @@ export class TaskModal implements vscode.Disposable {
 
   /**
    * Acts on a message from a task's page: Open runs Open Target for that
-   * target, Map runs Map Tasks to Code for the task. Anything else is ignored.
+   * target, a status button runs its command (Start Work and so on) and Map
+   * runs Map Tasks to Code for the task. Anything else, including a move the
+   * task's current status doesn't allow, is ignored.
    */
   async handleMessage(boardId: string, taskId: string, raw: unknown): Promise<void> {
     const task = this.sources.tasks.get(boardId, taskId);
     if (!task) {
       return;
     }
-    const targets = this.sources.mappings.get(boardId, taskId)?.targets.length ?? 0;
-    const message = parseModalMessage(raw, targets);
+    const targetCount = this.sources.mappings.get(boardId, taskId)?.targets.length ?? 0;
+    const message = parseModalMessage(raw, { targetCount, status: task.status });
     if (!message) {
       getLogger().warn(`Ignored an unexpected message from the modal for task ${taskId}.`);
       return;
@@ -126,6 +128,8 @@ export class TaskModal implements vscode.Disposable {
       if (message.type === 'openTarget') {
         const args: OpenTargetArgs = { boardId, taskId, targetIndex: message.index };
         await this.run(COMMAND_IDS.openTarget, args);
+      } else if (message.type === 'transition') {
+        await this.run(COMMAND_IDS[message.id], { boardId, taskId });
       } else {
         await this.run(COMMAND_IDS.mapTasks, { kind: 'task', task });
       }

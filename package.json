@@ -144,6 +144,30 @@
         "icon": "$(link-external)"
       },
       {
+        "command": "taskMapper.startWork",
+        "title": "Start Work",
+        "category": "Task Mapper",
+        "icon": "$(play)"
+      },
+      {
+        "command": "taskMapper.submitForReview",
+        "title": "Submit for Review",
+        "category": "Task Mapper",
+        "icon": "$(git-pull-request)"
+      },
+      {
+        "command": "taskMapper.approve",
+        "title": "Approve",
+        "category": "Task Mapper",
+        "icon": "$(check)"
+      },
+      {
+        "command": "taskMapper.requestChanges",
+        "title": "Request Changes",
+        "category": "Task Mapper",
+        "icon": "$(discard)"
+      },
+      {
         "command": "taskMapper.mapTasks",
         "title": "Map Tasks to Code",
         "category": "Task Mapper",
@@ -231,13 +255,33 @@
       "view/item/context": [
         {
           "command": "taskMapper.openTask",
-          "when": "view == taskMapper.tasks && viewItem == taskMapper.task",
+          "when": "view == taskMapper.tasks && viewItem =~ /^taskMapper\\.task\\./",
           "group": "0_open"
         },
         {
           "command": "taskMapper.mapTasks",
-          "when": "view == taskMapper.tasks && viewItem == taskMapper.task",
+          "when": "view == taskMapper.tasks && viewItem =~ /^taskMapper\\.task\\./",
           "group": "1_mapping"
+        },
+        {
+          "command": "taskMapper.startWork",
+          "when": "view == taskMapper.tasks && viewItem =~ /^taskMapper\\.task\\.(to_do|not_mapped|mapped|needs_review|failed|stale)$/",
+          "group": "2_status@0"
+        },
+        {
+          "command": "taskMapper.submitForReview",
+          "when": "view == taskMapper.tasks && viewItem =~ /^taskMapper\\.task\\.(in_development)$/",
+          "group": "2_status@1"
+        },
+        {
+          "command": "taskMapper.approve",
+          "when": "view == taskMapper.tasks && viewItem =~ /^taskMapper\\.task\\.(in_review)$/",
+          "group": "2_status@2"
+        },
+        {
+          "command": "taskMapper.requestChanges",
+          "when": "view == taskMapper.tasks && viewItem =~ /^taskMapper\\.task\\.(in_review)$/",
+          "group": "2_status@3"
         }
       ]
     },

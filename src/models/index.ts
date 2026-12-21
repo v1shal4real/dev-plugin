@@ -11,10 +11,14 @@ export {
   INITIAL_TASK_STATUS,
   TASK_STATUSES,
   TASK_STATUS_LABELS,
+  TRANSITIONS,
+  TRANSITION_IDS,
   isTask,
   isTaskStatus,
+  isTransitionId,
+  transitionsFrom,
 } from './task';
-export type { Task, TaskChanges, TaskStatus } from './task';
+export type { StatusTransition, Task, TaskChanges, TaskStatus, TransitionId } from './task';
 export { SYMBOL_KINDS } from './codeIndex';
 export type {
   CodeIndex,

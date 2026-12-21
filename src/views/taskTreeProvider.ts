@@ -26,6 +26,9 @@ export interface TaskTreeSources {
   tasks: TaskStore;
 }
 
+/** A task node's `contextValue` is this followed by its status, e.g. `taskMapper.task.in_review`. */
+export const TASK_CONTEXT_PREFIX = 'taskMapper.task.';
+
 /** Icon and colour shown beside a task for each status. */
 const STATUS_ICONS: Record<TaskStatus, [icon: string, color?: string]> = {
   not_mapped: ['circle-large-outline'],
@@ -122,7 +125,8 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskTreeNode>, 
     item.description = `${TASK_STATUS_LABELS[task.status]} · Row ${task.sourceRow}`;
     item.iconPath = statusIcon(task.status);
     item.tooltip = taskTooltip(task);
-    item.contextValue = 'taskMapper.task';
+    // Carries the status, so the right-click menu offers only the moves that apply.
+    item.contextValue = `${TASK_CONTEXT_PREFIX}${task.status}`;
     item.command = {
       command: COMMAND_IDS.openTask,
       title: 'Open Task',
