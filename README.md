@@ -115,6 +115,10 @@ Click a file under a mapped task in the sidebar, **Open** in a task's tab, or **
 - If the file has unsaved changes, it opens as it is in the editor.
 - **If the code has changed since mapping:** lines past the end of the file are moved to the nearest lines and a warning offers **Map Again**; a file that was moved or deleted gives a "Target no longer exists" warning with **Map Again**, never an error. Following a function that moved within its file comes with line drift detection (DEV-36).
 
+### Mapped lines in the editor
+
+In any open file, the lines that tasks on the active board will change are marked: a coloured bar beside the line numbers, a light background in the same colour, and a mark in the scroll bar so you can find them in a long file. Each task in a file has its own colour, in board order (six colours, then they repeat). Hover the lines to see the task, the function, how sure the AI is and why. Done tasks and whole-file places are not marked, and lines past the end of the file are left out. The marks update when you map a task again, change its status or switch boards. Turn them off with `taskMapper.editor.showMappedLines`. The lines are the ones saved at mapping time; they move with your typing, but go back to the saved lines on the next redraw (for example after switching files) until DEV-36 follows moved code.
+
 ## Indexing
 
 **Re-index Workspace** walks the open folder (every folder, in a multi-root workspace), then reads the symbols of each TypeScript, JavaScript and Python file, and reports the totals, e.g. _"Found 42 files to index. Skipped 9: 6 in .gitignore, 2 excluded, 1 secret file. Read 310 symbols from 35 files (5 through VS Code). 7 files have no symbols and are kept by path only."_ It can be cancelled from the notification. Nothing leaves your machine.
@@ -208,18 +212,19 @@ All other code talks to one `LlmProvider` interface (`src/ai/`), with two kinds 
 
 ## Settings
 
-| Setting                          | Values                           | Default                   | What it does                                                                                                                   |
-| -------------------------------- | -------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `taskMapper.role`                | `developer`, `leader`            | `developer`               | Only a leader can run **Task Mapper: Create Board**. Set in User settings.                                                     |
-| `taskMapper.index.maxFiles`      | number                           | `5000`                    | Stop indexing after this many files                                                                                            |
-| `taskMapper.index.maxFileSizeKB` | number                           | `1024`                    | Skip files larger than this                                                                                                    |
-| `taskMapper.index.exclude`       | list of patterns                 | `[]`                      | Extra paths to skip, written like `.gitignore` lines, e.g. `generated/`                                                        |
-| `taskMapper.index.gitContext`    | `true`, `false`                  | `true`                    | Add each file's recent commit messages (up to 5, last 30 days) to the index                                                    |
-| `taskMapper.llm.provider`        | `anthropic`, `openai-compatible` | empty (asks on first use) | Which kind of AI service maps tasks to code. Easiest set with **Choose AI Service**                                            |
-| `taskMapper.llm.model`           | model name                       | empty (asks on first use) | Model name, exactly as the service spells it                                                                                   |
-| `taskMapper.llm.baseUrl`         | address                          | empty                     | Address of an OpenAI-compatible service, e.g. `http://localhost:11434/v1` for Ollama. `https://` unless it is on your computer |
-| `taskMapper.llm.codeSharing`     | `off`, `onRequest`, `always`     | `onRequest`               | Whether code may be sent to the AI service. See [Sending code](#sending-code). A workspace setting can only make it stricter   |
-| `taskMapper.mapping.batchSize`   | 1 to 20                          | `8`                       | Tasks per mapping request                                                                                                      |
+| Setting                             | Values                           | Default                   | What it does                                                                                                                   |
+| ----------------------------------- | -------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `taskMapper.role`                   | `developer`, `leader`            | `developer`               | Only a leader can run **Task Mapper: Create Board**. Set in User settings.                                                     |
+| `taskMapper.index.maxFiles`         | number                           | `5000`                    | Stop indexing after this many files                                                                                            |
+| `taskMapper.index.maxFileSizeKB`    | number                           | `1024`                    | Skip files larger than this                                                                                                    |
+| `taskMapper.index.exclude`          | list of patterns                 | `[]`                      | Extra paths to skip, written like `.gitignore` lines, e.g. `generated/`                                                        |
+| `taskMapper.index.gitContext`       | `true`, `false`                  | `true`                    | Add each file's recent commit messages (up to 5, last 30 days) to the index                                                    |
+| `taskMapper.llm.provider`           | `anthropic`, `openai-compatible` | empty (asks on first use) | Which kind of AI service maps tasks to code. Easiest set with **Choose AI Service**                                            |
+| `taskMapper.llm.model`              | model name                       | empty (asks on first use) | Model name, exactly as the service spells it                                                                                   |
+| `taskMapper.llm.baseUrl`            | address                          | empty                     | Address of an OpenAI-compatible service, e.g. `http://localhost:11434/v1` for Ollama. `https://` unless it is on your computer |
+| `taskMapper.llm.codeSharing`        | `off`, `onRequest`, `always`     | `onRequest`               | Whether code may be sent to the AI service. See [Sending code](#sending-code). A workspace setting can only make it stricter   |
+| `taskMapper.mapping.batchSize`      | 1 to 20                          | `8`                       | Tasks per mapping request                                                                                                      |
+| `taskMapper.editor.showMappedLines` | `true`, `false`                  | `true`                    | Mark the lines tasks will change in the editor. See [Mapped lines in the editor](#mapped-lines-in-the-editor)                  |
 
 ## Project structure
 
