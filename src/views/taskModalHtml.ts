@@ -1,4 +1,4 @@
-import { TASK_STATUS_LABELS } from '../models';
+import { TASK_STATUS_LABELS, isTransitionId, transitionsFrom } from '../models';
 import type {
   Chunk,
   Correction,
@@ -6,6 +6,7 @@ import type {
   Task,
   TaskMapping,
   TaskStatus,
+  TransitionId,
   UsePlace,
 } from '../models';
 
@@ -17,7 +18,16 @@ export interface TaskModalModel {
 }
 
 /** Messages the page sends back to the extension. */
-export type TaskModalMessage = { type: 'openTarget'; index: number } | { type: 'mapTask' };
+export type TaskModalMessage =
+  | { type: 'openTarget'; index: number }
+  | { type: 'mapTask' }
+  | { type: 'transition'; id: TransitionId };
+
+/** What the page may ask for right now: Open needs a target that exists, a move needs the right status. */
+export interface AllowedMessages {
+  targetCount: number;
+  status: TaskStatus;
+}
 
 /** Lozenge colour group for each status, as in Jira: grey to do, blue in progress, green done. */
 const STATUS_TONES: Record<TaskStatus, 'grey' | 'blue' | 'green' | 'yellow' | 'red'> = {
@@ -55,13 +65,23 @@ export function escapeHtml(text: string): string {
 }
 
 /** Checks a message from the page. Anything unexpected is ignored, never acted on. */
-export function parseModalMessage(raw: unknown, targetCount: number): TaskModalMessage | undefined {
+export function parseModalMessage(
+  raw: unknown,
+  { targetCount, status }: AllowedMessages,
+): TaskModalMessage | undefined {
   if (typeof raw !== 'object' || raw === null) {
     return undefined;
   }
   const message = raw as Record<string, unknown>;
   if (message.type === 'mapTask') {
     return { type: 'mapTask' };
+  }
+  if (
+    message.type === 'transition' &&
+    isTransitionId(message.id) &&
+    transitionsFrom(status).some((t) => t.id === message.id)
+  ) {
+    return { type: 'transition', id: message.id };
   }
   if (
     message.type === 'openTarget' &&
@@ -250,12 +270,26 @@ function field(label: string, value: string): string {
   return `<div class="field"><dt>${escapeHtml(label)}</dt><dd>${value}</dd></div>`;
 }
 
-function sideColumn({ task, mapping, boardName }: TaskModalModel): string {
-  const mapLabel = mapping ? 'Map again' : 'Map this task';
-  const mapClass = MAP_FIRST.has(task.status) ? 'primary' : 'secondary';
+/**
+ * The side panel's buttons: the workflow moves open to this status, then Map.
+ * One button is the main (filled) one: Map while the task still needs mapping
+ * or review, otherwise the next step forward.
+ */
+function actionButtons(task: Task, mapped: boolean): string {
+  const mapFirst = MAP_FIRST.has(task.status);
+  const moves = transitionsFrom(task.status).map(
+    (move, i) =>
+      `<button class="${!mapFirst && i === 0 ? 'primary' : 'secondary'}" data-action="transition" data-transition="${move.id}">${escapeHtml(move.label)}</button>`,
+  );
   const busy = task.status === 'mapping';
+  const mapLabel = busy ? 'Mapping…' : mapped ? 'Map again' : 'Map this task';
+  const map = `<button class="${mapFirst ? 'primary' : 'secondary'}" data-action="mapTask"${busy ? ' disabled' : ''}>${mapLabel}</button>`;
+  return `<div class="actions">${mapFirst ? [map, ...moves].join('') : [...moves, map].join('')}</div>`;
+}
+
+function sideColumn({ task, mapping, boardName }: TaskModalModel): string {
   return `<aside>
-<div class="actions"><button class="${mapClass}" data-action="mapTask"${busy ? ' disabled' : ''}>${busy ? 'Mapping…' : mapLabel}</button></div>
+${actionButtons(task, !!mapping)}
 <dl class="details">
 ${field('Status', `<span class="lozenge ${STATUS_TONES[task.status]}">${escapeHtml(TASK_STATUS_LABELS[task.status])}</span>`)}
 ${field('Assignee', task.assignee ? escapeHtml(task.assignee) : '<span class="muted-inline">Unassigned</span>')}
@@ -316,6 +350,7 @@ const SCRIPT = `(() => {
     if (!button || button.disabled) { return; }
     const message = { type: button.dataset.action };
     if (button.dataset.index !== undefined) { message.index = Number(button.dataset.index); }
+    if (button.dataset.transition !== undefined) { message.id = button.dataset.transition; }
     vscode.postMessage(message);
   });
 })();`;
@@ -360,7 +395,7 @@ ul, ol { margin: 0; padding-left: 20px; }
 .notice.error { border-color: var(--vscode-charts-red); background: color-mix(in srgb, var(--vscode-charts-red) 12%, transparent); }
 .notice.info { border-color: var(--vscode-charts-blue); background: color-mix(in srgb, var(--vscode-charts-blue) 12%, transparent); }
 aside { border: 1px solid var(--vscode-panel-border, var(--vscode-widget-border, transparent)); border-radius: 4px; padding: 12px 14px; }
-.actions { margin-bottom: 12px; }
+.actions { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 .details { margin: 0; }
 .field { margin-bottom: 12px; }
 .field dt { font-size: 0.85em; color: var(--vscode-descriptionForeground); margin-bottom: 2px; }

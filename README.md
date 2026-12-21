@@ -30,21 +30,22 @@ Install the recommended VS Code extensions (ESLint, Prettier) when prompted: fil
 
 Open the Command Palette (Cmd/Ctrl+Shift+P) and type **Task Mapper**. Commands marked _placeholder_ show a "coming soon" notification for now.
 
-| Command               | Who         | Will do                                                                                                              |
-| --------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------- |
-| Import Tasks          | Everyone    | Read a CSV or Excel task file into the active work board and report what was saved and which rows were skipped       |
-| Create Board          | Leader only | Create a named work board (e.g. "Sprint 12"), make it active, then pick a task file to import into it                |
-| Switch Board          | Everyone    | Choose the active work board: the one imports go into and the sidebar shows                                          |
-| Open Task             | Everyone    | Open a task in its own tab, laid out like a Jira ticket (also: click a task in the sidebar)                          |
-| Map Tasks to Code     | Everyone    | Find the files, functions and lines each task touches, in batches; sets each task to Mapped, Needs Review or Failed  |
-| Re-index Workspace    | Everyone    | Build the code index (files, symbols, recent commits), reading only files changed since the last run                 |
-| Open Target           | Everyone    | Open a place a task will change, at its lines, with "1 of N" to step through its chunks (also: Open in a task's tab) |
-| Next / Previous Chunk | Everyone    | Move to the next or previous chunk of the open target (`Ctrl+Alt+↓` / `Ctrl+Alt+↑` on Mac)                           |
-| View Suggestion       | Everyone    | Show the AI-suggested fix in a side-by-side diff (placeholder)                                                       |
-| Choose AI Service     | Everyone    | Pick the AI service, then the model, then paste its API key. Run it again any time to switch                         |
-| Set API Key           | Everyone    | Save or replace the API key for the AI service you chose. It goes into your OS keychain, not settings                |
-| Clear API Key         | Everyone    | Remove the stored API key                                                                                            |
-| Check AI Connection   | Everyone    | Send one tiny test request (no code, no tasks) and say which model answered, or what went wrong                      |
+| Command                                                 | Who         | Will do                                                                                                              |
+| ------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| Import Tasks                                            | Everyone    | Read a CSV or Excel task file into the active work board and report what was saved and which rows were skipped       |
+| Create Board                                            | Leader only | Create a named work board (e.g. "Sprint 12"), make it active, then pick a task file to import into it                |
+| Switch Board                                            | Everyone    | Choose the active work board: the one imports go into and the sidebar shows                                          |
+| Open Task                                               | Everyone    | Open a task in its own tab, laid out like a Jira ticket (also: click a task in the sidebar)                          |
+| Start Work, Submit for Review, Approve, Request Changes | Everyone    | Move a task along To Do → In Development → In Review → Done (also: buttons in a task's tab, or right-click a task)   |
+| Map Tasks to Code                                       | Everyone    | Find the files, functions and lines each task touches, in batches; sets each task to Mapped, Needs Review or Failed  |
+| Re-index Workspace                                      | Everyone    | Build the code index (files, symbols, recent commits), reading only files changed since the last run                 |
+| Open Target                                             | Everyone    | Open a place a task will change, at its lines, with "1 of N" to step through its chunks (also: Open in a task's tab) |
+| Next / Previous Chunk                                   | Everyone    | Move to the next or previous chunk of the open target (`Ctrl+Alt+↓` / `Ctrl+Alt+↑` on Mac)                           |
+| View Suggestion                                         | Everyone    | Show the AI-suggested fix in a side-by-side diff (placeholder)                                                       |
+| Choose AI Service                                       | Everyone    | Pick the AI service, then the model, then paste its API key. Run it again any time to switch                         |
+| Set API Key                                             | Everyone    | Save or replace the API key for the AI service you chose. It goes into your OS keychain, not settings                |
+| Clear API Key                                           | Everyone    | Remove the stored API key                                                                                            |
+| Check AI Connection                                     | Everyone    | Send one tiny test request (no code, no tasks) and say which model answered, or what went wrong                      |
 
 ## Task files
 
@@ -88,7 +89,20 @@ Click a task in the sidebar (or run **Task Mapper: Open Task** and pick one) to 
 - **New code:** functions and files the task needs that don't exist yet, with where each goes, its declaration and every place that will use it.
 - **Right side:** status, assignee, a progress bar (0–100%, from the AI's last check against the acceptance criteria), the board, task ID, source row and when it was mapped. A task with no acceptance criteria shows "No criteria" instead of a bar. **Map this task** (or **Map again**) runs Map Tasks to Code for just this task.
 
-The tab updates by itself when the task or its mapping changes, and closes if the task is removed. It uses your VS Code theme. Everything shown is treated as plain text, and the page can't load or run anything of its own beyond its buttons, so text in a task file or an AI answer can't run code. Status buttons (Start work and so on) come in a later story.
+The tab updates by itself when the task or its mapping changes, and closes if the task is removed. It uses your VS Code theme. Everything shown is treated as plain text, and the page can't load or run anything of its own beyond its buttons, so text in a task file or an AI answer can't run code. See [Task status](#task-status) for the status buttons.
+
+## Task status
+
+Tasks follow Jira's basic workflow: **To Do → In Development → In Review → Done**. Move a task with the buttons in its tab, by right-clicking it in the sidebar, or with the commands below from the Command Palette (they ask which task, listing only the ones the move applies to):
+
+| Move              | From                                                                          | To             |
+| ----------------- | ----------------------------------------------------------------------------- | -------------- |
+| Start Work        | To Do, or any mapping status: Not Mapped, Mapped, Needs Review, Failed, Stale | In Development |
+| Submit for Review | In Development                                                                | In Review      |
+| Approve           | In Review                                                                     | Done           |
+| Request Changes   | In Review                                                                     | In Development |
+
+Mapping never sets To Do, so a mapped task can start straight away; a task can't start while it is being mapped. The task tab shows only the moves that apply, with the next step as the main button (or **Map** while the task still needs mapping or review). The sidebar moves the task to its new status group at once, and an open tab updates. A short confirmation shows in the status bar, and the move is logged in the Task Mapper Output panel. Mapping a task again later keeps its workflow status.
 
 ## Going to the code
 

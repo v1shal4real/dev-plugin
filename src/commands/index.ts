@@ -11,6 +11,8 @@ import type { IndexCache, SymbolExtractor } from '../indexer';
 import type { BoardStore, MappingStore, TaskStore } from '../store';
 import type { ChunkNavigator, TaskModal } from '../views';
 import { checkAiConnection, chooseAiService, clearApiKey, setApiKey } from './apiKey';
+import { changeStatus } from './changeStatus';
+import type { ChangeStatusTarget } from './changeStatus';
 import { createBoard } from './createBoard';
 import { importTasks } from './importTasks';
 import { mapTasks } from './mapTasks';
@@ -52,6 +54,14 @@ function handlersFor(services: CommandServices): Record<CommandId, (...args: nev
       ),
     [COMMAND_IDS.switchBoard]: () => switchBoard(services),
     [COMMAND_IDS.openTask]: (target?: Parameters<typeof openTask>[1]) => openTask(services, target),
+    [COMMAND_IDS.startWork]: (target?: ChangeStatusTarget) =>
+      changeStatus(services, 'startWork', target),
+    [COMMAND_IDS.submitForReview]: (target?: ChangeStatusTarget) =>
+      changeStatus(services, 'submitForReview', target),
+    [COMMAND_IDS.approve]: (target?: ChangeStatusTarget) =>
+      changeStatus(services, 'approve', target),
+    [COMMAND_IDS.requestChanges]: (target?: ChangeStatusTarget) =>
+      changeStatus(services, 'requestChanges', target),
     [COMMAND_IDS.mapTasks]: (target?: Parameters<typeof mapTasks>[1]) => mapTasks(services, target),
     [COMMAND_IDS.reindex]: () => reindex(services.symbols, services.indexCache),
     [COMMAND_IDS.openTarget]: (args?: Parameters<typeof openTarget>[1]) =>

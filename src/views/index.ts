@@ -15,8 +15,13 @@ export type { FittedChunk, NavigatorLabel } from './chunkNavigator';
 export { TASK_MODAL_VIEW_TYPE, TaskModal } from './taskModal';
 export type { OpenTargetArgs, RunCommand, TaskModalSources } from './taskModal';
 export { describeChunk, escapeHtml, parseModalMessage, renderTaskModal } from './taskModalHtml';
-export type { TaskModalMessage, TaskModalModel } from './taskModalHtml';
-export { TaskTreeProvider, groupByStatus, statusIcon } from './taskTreeProvider';
+export type { AllowedMessages, TaskModalMessage, TaskModalModel } from './taskModalHtml';
+export {
+  TASK_CONTEXT_PREFIX,
+  TaskTreeProvider,
+  groupByStatus,
+  statusIcon,
+} from './taskTreeProvider';
 export type { StatusNode, TaskNode, TaskTreeNode, TaskTreeSources } from './taskTreeProvider';
 
 export interface Views {
