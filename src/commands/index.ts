@@ -18,7 +18,7 @@ import { importTasks } from './importTasks';
 import { mapTasks } from './mapTasks';
 import { openTarget } from './openTarget';
 import { openTask } from './openTask';
-import { reindex } from './reindex';
+import { reindexWorkspace } from './reindex';
 import { switchBoard } from './switchBoard';
 import { viewSuggestion } from './viewSuggestion';
 
@@ -63,7 +63,7 @@ function handlersFor(services: CommandServices): Record<CommandId, (...args: nev
     [COMMAND_IDS.requestChanges]: (target?: ChangeStatusTarget) =>
       changeStatus(services, 'requestChanges', target),
     [COMMAND_IDS.mapTasks]: (target?: Parameters<typeof mapTasks>[1]) => mapTasks(services, target),
-    [COMMAND_IDS.reindex]: () => reindex(services.symbols, services.indexCache),
+    [COMMAND_IDS.reindex]: () => reindexWorkspace(services),
     [COMMAND_IDS.openTarget]: (args?: Parameters<typeof openTarget>[1]) =>
       openTarget(services, args),
     [COMMAND_IDS.nextChunk]: () => services.chunkNavigator.next(),

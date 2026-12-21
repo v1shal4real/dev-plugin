@@ -22,6 +22,8 @@ export interface BuildIndexOptions {
 
 export interface BuildIndexResult {
   index: CodeIndex;
+  /** The cached index this run started from, if there was one. */
+  previous?: CodeIndex;
   /** True if there was a usable cached index to start from. */
   fromCache: boolean;
   /** True if the files differ from the cached index (so `index.version` went up). */
@@ -86,6 +88,7 @@ export async function buildIndex(
   const paths = new Set(files.map((file) => file.path));
   const result: BuildIndexResult = {
     index,
+    previous,
     fromCache: previous !== undefined,
     changed,
     removed: [...previousFiles.keys()].filter((path) => !paths.has(path)).length,

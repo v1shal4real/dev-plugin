@@ -9,10 +9,43 @@ import {
 import type { BuildIndexResult, IndexCache, SymbolExtractor } from '../indexer';
 import { getLogger } from '../logger';
 import { getIndexSettings, isGitContextEnabled } from '../settings';
+import { checkDrift, describeDrift } from '../watcher';
+import type { DriftServices } from '../watcher';
 
 export const NO_FOLDER_TO_INDEX = 'Open a folder first: Task Mapper indexes the open workspace.';
 
 export type ReindexResult = BuildIndexResult;
+
+export interface ReindexServices extends DriftServices {
+  symbols: SymbolExtractor;
+  indexCache: IndexCache;
+}
+
+/**
+ * Re-index Workspace: rebuilds the index, then follows mapped places whose
+ * files changed (spec: UC5). Moved functions get their new lines; a task whose
+ * function or file is gone is noted and, if Mapped or Needs Review, becomes Stale.
+ */
+export async function reindexWorkspace(
+  services: ReindexServices,
+): Promise<ReindexResult | undefined> {
+  const result = await reindex(services.symbols, services.indexCache);
+  if (!result?.changed) {
+    return result;
+  }
+  const drift = await checkDrift(services, result.previous, result.index, {
+    unreadable: new Set(result.symbols.failed.map((file) => file.path)),
+    canTellGone: result.index.complete && !result.walk.truncated,
+  });
+  const summary = describeDrift(drift);
+  if (summary) {
+    getLogger().info(`Mapped places: ${summary}`);
+  }
+  for (const { taskId, why, becameStale } of drift.lost) {
+    getLogger().warn(`Task ${taskId}: ${why}${becameStale ? ' Now Stale.' : ''}`);
+  }
+  return result;
+}
 
 /**
  * Rebuilds the CodeIndex and saves it for next time: lists the files worth indexing
