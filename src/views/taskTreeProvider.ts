@@ -1,8 +1,11 @@
 import * as vscode from 'vscode';
 import { COMMAND_IDS } from '../constants';
+import { uriForIndexedPath } from '../mapper';
 import { TASK_STATUSES, TASK_STATUS_LABELS } from '../models';
-import type { Task, TaskStatus } from '../models';
-import type { BoardStore, TaskStore } from '../store';
+import type { Target, Task, TaskStatus } from '../models';
+import type { BoardStore, MappingStore, TaskStore } from '../store';
+import type { OpenTargetArgs } from './taskModal';
+import { describeChunk } from './taskModalHtml';
 
 /** A status header, with the active board's tasks in that status below it. */
 export interface StatusNode {
@@ -17,14 +20,26 @@ export interface TaskNode {
   task: Task;
 }
 
-/** A node in the Tasks sidebar. Later milestones add target-file and chunk nodes. */
-export type TaskTreeNode = StatusNode | TaskNode;
+/** One mapped place of a task, shown below it; a click opens the code there. */
+export interface TargetNode {
+  kind: 'target';
+  task: Task;
+  targetIndex: number;
+  target: Target;
+}
+
+/** A node in the Tasks sidebar. */
+export type TaskTreeNode = StatusNode | TaskNode | TargetNode;
 
 /** The stores the tree reads from. */
 export interface TaskTreeSources {
   boards: BoardStore;
   tasks: TaskStore;
+  mappings: MappingStore;
 }
+
+/** The `contextValue` of a target node. */
+export const TARGET_CONTEXT = 'taskMapper.target';
 
 /** A task node's `contextValue` is this followed by its status, e.g. `taskMapper.task.in_review`. */
 export const TASK_CONTEXT_PREFIX = 'taskMapper.task.';
@@ -83,6 +98,30 @@ function taskTooltip(task: Task): vscode.MarkdownString {
   return tip;
 }
 
+/** "L12–40, L55–60", or "Whole file" when the target has no line ranges. */
+export function describeLines(target: Target): string {
+  return target.chunks.length > 0 ? target.chunks.map(describeChunk).join(', ') : 'Whole file';
+}
+
+/** "handleLogin · L12–40, L55–60", "L12–40" or "Whole file". */
+export function describeTargetLines(target: Target): string {
+  const lines = describeLines(target);
+  return target.symbol ? `${target.symbol} · ${lines}` : lines;
+}
+
+function targetTooltip(target: Target): vscode.MarkdownString {
+  const tip = new vscode.MarkdownString();
+  tip.appendMarkdown('**');
+  tip.appendText(target.path);
+  tip.appendMarkdown('**\n\n');
+  tip.appendText(`${describeTargetLines(target)} · ${Math.round(target.confidence * 100)}% sure`);
+  if (target.reason) {
+    tip.appendMarkdown('\n\n');
+    tip.appendText(target.reason);
+  }
+  return tip;
+}
+
 /**
  * Supplies the Tasks sidebar: the active board's tasks, grouped under status
  * headers. Refreshes itself when boards or tasks change. With no active board,
@@ -98,6 +137,7 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskTreeNode>, 
     this.subscriptions = [
       sources.boards.onDidChange(() => this.refresh()),
       sources.tasks.onDidChange(() => this.refresh()),
+      sources.mappings.onDidChange(() => this.refresh()),
     ];
   }
 
@@ -119,8 +159,18 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskTreeNode>, 
       return item;
     }
 
+    if (node.kind === 'target') {
+      return this.targetItem(node);
+    }
+
     const { task } = node;
-    const item = new vscode.TreeItem(task.title, vscode.TreeItemCollapsibleState.None);
+    // A mapped task folds open to its places in the code; VS Code remembers which are open.
+    const item = new vscode.TreeItem(
+      task.title,
+      this.targetsOf(task).length > 0
+        ? vscode.TreeItemCollapsibleState.Collapsed
+        : vscode.TreeItemCollapsibleState.None,
+    );
     item.id = `${task.boardId}/task/${task.id}`;
     item.description = `${TASK_STATUS_LABELS[task.status]} · Row ${task.sourceRow}`;
     item.iconPath = statusIcon(task.status);
@@ -135,9 +185,38 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskTreeNode>, 
     return item;
   }
 
+  private targetItem({ task, targetIndex, target }: TargetNode): vscode.TreeItem {
+    const item = new vscode.TreeItem(target.path, vscode.TreeItemCollapsibleState.None);
+    item.id = `${task.boardId}/task/${task.id}/target/${targetIndex}`;
+    item.description = describeTargetLines(target);
+    item.tooltip = targetTooltip(target);
+    // With the file's address, VS Code shows the icon for its file type.
+    item.resourceUri = uriForIndexedPath(target.path, vscode.workspace.workspaceFolders ?? []);
+    item.iconPath = vscode.ThemeIcon.File;
+    item.contextValue = TARGET_CONTEXT;
+    const args: OpenTargetArgs = { boardId: task.boardId, taskId: task.id, targetIndex };
+    item.command = { command: COMMAND_IDS.openTarget, title: 'Open Target', arguments: [args] };
+    return item;
+  }
+
+  private targetsOf(task: Task): Target[] {
+    return this.sources.mappings.get(task.boardId, task.id)?.targets ?? [];
+  }
+
   getChildren(node?: TaskTreeNode): TaskTreeNode[] {
+    if (node?.kind === 'status') {
+      return node.tasks.map((task) => ({ kind: 'task', task }));
+    }
+    if (node?.kind === 'task') {
+      return this.targetsOf(node.task).map((target, targetIndex) => ({
+        kind: 'target',
+        task: node.task,
+        targetIndex,
+        target,
+      }));
+    }
     if (node) {
-      return node.kind === 'status' ? node.tasks.map((task) => ({ kind: 'task', task })) : [];
+      return [];
     }
     const board = this.sources.boards.active();
     return board ? groupByStatus(board.id, this.sources.tasks.list(board.id)) : [];
@@ -146,6 +225,9 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskTreeNode>, 
   getParent(node: TaskTreeNode): TaskTreeNode | undefined {
     if (node.kind === 'status') {
       return undefined;
+    }
+    if (node.kind === 'target') {
+      return { kind: 'task', task: node.task };
     }
     const { boardId } = node.task;
     return groupByStatus(boardId, this.sources.tasks.list(boardId)).find(

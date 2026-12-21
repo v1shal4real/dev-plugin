@@ -2,10 +2,19 @@ import * as assert from 'assert';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { importTasks } from '../../commands/importTasks';
+import { openTarget } from '../../commands/openTarget';
 import { COMMAND_IDS } from '../../constants';
-import { BoardStore, TaskStore } from '../../store';
-import { TaskTreeProvider, groupByStatus } from '../../views';
-import type { StatusNode, TaskTreeNode } from '../../views';
+import type { Target } from '../../models';
+import { BoardStore, MappingStore, TaskStore } from '../../store';
+import {
+  ChunkNavigator,
+  TARGET_CONTEXT,
+  TaskTreeProvider,
+  describeTargetLines,
+  groupByStatus,
+} from '../../views';
+import type { OpenTargetArgs } from '../../views';
+import type { StatusNode, TargetNode, TaskNode, TaskTreeNode } from '../../views';
 import { useTestLogger } from '../helpers/logger';
 import { MemoryStorage } from '../helpers/memoryStorage';
 
@@ -15,9 +24,44 @@ function setUp() {
   const storage = new MemoryStorage();
   const boards = new BoardStore(storage);
   const tasks = new TaskStore(storage, boards);
-  const provider = new TaskTreeProvider({ boards, tasks });
-  return { boards, tasks, provider };
+  const mappings = new MappingStore(storage);
+  const provider = new TaskTreeProvider({ boards, tasks, mappings });
+  return { boards, tasks, mappings, provider };
 }
+
+/** A board with one task, T-1, mapped to the given places. */
+async function setUpMapped(targets: Target[]) {
+  const setup = setUp();
+  const board = await setup.boards.create('Sprint 4', 'vishal');
+  await setup.tasks.importTasks(board.id, [
+    { sourceId: 'T-1', title: 'Add rate limiting', sourceRow: 2 },
+  ]);
+  await setup.mappings.save(board.id, [
+    {
+      taskId: 'T-1',
+      brief: 'Brief.',
+      targets,
+      newCode: [],
+      mappedAt: '2026-12-21T00:00:00.000Z',
+      indexVersion: 1,
+    },
+  ]);
+  const [group] = setup.provider.getChildren();
+  const [taskNode] = setup.provider.getChildren(group) as TaskNode[];
+  return { ...setup, board, taskNode };
+}
+
+const LOGIN: Target = {
+  path: 'src/auth/login.ts',
+  symbol: 'handleLogin',
+  chunks: [
+    { startLine: 12, endLine: 40 },
+    { startLine: 55, endLine: 55 },
+  ],
+  confidence: 0.92,
+  reason: 'Handles the login request.',
+};
+const ROUTES: Target = { path: 'src/routes.ts', chunks: [], confidence: 0.6, reason: '' };
 
 function labelOf(provider: TaskTreeProvider, node: TaskTreeNode): string {
   const { label } = provider.getTreeItem(node);
@@ -115,6 +159,84 @@ suite('TaskTreeProvider', () => {
     assert.strictEqual(fired, 1);
     sub.dispose();
     provider.dispose();
+  });
+
+  test('a mapped task folds open to one entry per mapped file', async () => {
+    const { provider, board, taskNode } = await setUpMapped([LOGIN, ROUTES]);
+    const taskItem = provider.getTreeItem(taskNode);
+    assert.strictEqual(taskItem.collapsibleState, vscode.TreeItemCollapsibleState.Collapsed);
+    assert.strictEqual(
+      taskItem.command?.command,
+      COMMAND_IDS.openTask,
+      'task click still opens the tab',
+    );
+
+    const targets = provider.getChildren(taskNode) as TargetNode[];
+    assert.deepStrictEqual(
+      targets.map((n) => [labelOf(provider, n), provider.getTreeItem(n).description]),
+      [
+        ['src/auth/login.ts', 'handleLogin · L12–40, L55'],
+        ['src/routes.ts', 'Whole file'],
+      ],
+    );
+
+    const item = provider.getTreeItem(targets[1]);
+    assert.strictEqual(item.contextValue, TARGET_CONTEXT);
+    assert.strictEqual(item.collapsibleState, vscode.TreeItemCollapsibleState.None);
+    assert.strictEqual(item.id, `${board.id}/task/T-1/target/1`);
+    assert.strictEqual(item.resourceUri?.path.endsWith('/sample/src/routes.ts'), true);
+    assert.strictEqual(item.command?.command, COMMAND_IDS.openTarget, 'click opens the code');
+    assert.deepStrictEqual(item.command?.arguments, [
+      { boardId: board.id, taskId: 'T-1', targetIndex: 1 },
+    ]);
+    assert.deepStrictEqual(provider.getChildren(targets[0]), []);
+    assert.strictEqual(provider.getParent(targets[0])?.kind, 'task');
+    provider.dispose();
+  });
+
+  test('a task with no mapped files does not fold open', async () => {
+    const { provider, taskNode } = await setUpMapped([]);
+    assert.strictEqual(
+      provider.getTreeItem(taskNode).collapsibleState,
+      vscode.TreeItemCollapsibleState.None,
+    );
+    assert.deepStrictEqual(provider.getChildren(taskNode), []);
+    provider.dispose();
+  });
+
+  test('refreshes when a mapping changes', async () => {
+    const { provider, mappings, board } = await setUpMapped([LOGIN]);
+    let fired = 0;
+    const sub = provider.onDidChangeTreeData(() => fired++);
+    await mappings.delete(board.id, 'T-1');
+    assert.strictEqual(fired, 1);
+    sub.dispose();
+    provider.dispose();
+  });
+
+  test('clicking a file entry opens the code at its first mapped line', async () => {
+    // The test window has `sample/` open, so its tasks.csv stands in for code.
+    const { provider, boards, tasks, mappings, taskNode } = await setUpMapped([
+      { path: 'tasks.csv', chunks: [{ startLine: 5, endLine: 7 }], confidence: 0.9, reason: '' },
+    ]);
+    const [targetNode] = provider.getChildren(taskNode);
+    const [args] = provider.getTreeItem(targetNode).command!.arguments as [OpenTargetArgs];
+    const chunkNavigator = new ChunkNavigator();
+    try {
+      assert.strictEqual(await openTarget({ boards, tasks, mappings, chunkNavigator }, args), true);
+      const editor = vscode.window.activeTextEditor;
+      assert.strictEqual(editor?.document.uri.path.split('/').pop(), 'tasks.csv');
+      assert.strictEqual(editor.selection.active.line + 1, 5);
+    } finally {
+      chunkNavigator.dispose();
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      provider.dispose();
+    }
+  });
+
+  test('describeTargetLines', () => {
+    assert.strictEqual(describeTargetLines(LOGIN), 'handleLogin · L12–40, L55');
+    assert.strictEqual(describeTargetLines(ROUTES), 'Whole file');
   });
 
   test('groupByStatus keeps board order within a group', () => {

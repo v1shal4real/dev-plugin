@@ -113,9 +113,9 @@ suite('Status transition commands', () => {
   });
 
   test('the sidebar moves the task to its new status group and menu', async () => {
-    const { boards, tasks, board, setStatus } = await setUp();
+    const { boards, tasks, mappings, board, setStatus } = await setUp();
     await setStatus('T-2', 'in_development');
-    const tree = new TaskTreeProvider({ boards, tasks });
+    const tree = new TaskTreeProvider({ boards, tasks, mappings });
     const groupOf = (taskId: string) =>
       (tree.getChildren() as StatusNode[]).find((g) => g.tasks.some((t) => t.id === taskId))
         ?.status;
