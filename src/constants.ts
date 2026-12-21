@@ -46,4 +46,5 @@ export const SETTING_KEYS = {
   llmBaseUrl: 'llm.baseUrl',
   llmCodeSharing: 'llm.codeSharing',
   mappingBatchSize: 'mapping.batchSize',
+  editorShowMappedLines: 'editor.showMappedLines',
 } as const;

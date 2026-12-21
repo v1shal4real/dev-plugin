@@ -6,12 +6,15 @@
 import * as vscode from 'vscode';
 import { VIEW_IDS } from '../constants';
 import { ChunkNavigator } from './chunkNavigator';
+import { MappedLineDecorations } from './mappedLines';
 import { TaskModal } from './taskModal';
 import type { TaskModalSources } from './taskModal';
 import { TaskTreeProvider } from './taskTreeProvider';
 
 export { ChunkNavigator, NAVIGATOR_CONTEXT_KEY, fitChunk, stepIndex } from './chunkNavigator';
 export type { FittedChunk, NavigatorLabel } from './chunkNavigator';
+export { MAPPED_LINE_COLORS, MappedLineDecorations, linesForFile } from './mappedLines';
+export type { FilePlace, MappedLinesSources, TaskLines } from './mappedLines';
 export { TASK_MODAL_VIEW_TYPE, TaskModal } from './taskModal';
 export type { OpenTargetArgs, RunCommand, TaskModalSources } from './taskModal';
 export { describeChunk, escapeHtml, parseModalMessage, renderTaskModal } from './taskModalHtml';
@@ -44,6 +47,7 @@ export function registerViews(context: vscode.ExtensionContext, sources: TaskMod
   const taskTree = new TaskTreeProvider(sources);
   const taskModal = new TaskModal(sources, context.extensionUri);
   const chunkNavigator = new ChunkNavigator();
+  const mappedLines = new MappedLineDecorations(sources);
   const taskTreeView = vscode.window.createTreeView(VIEW_IDS.tasks, {
     treeDataProvider: taskTree,
     showCollapseAll: true,
@@ -60,6 +64,7 @@ export function registerViews(context: vscode.ExtensionContext, sources: TaskMod
     taskTreeView,
     taskModal,
     chunkNavigator,
+    mappedLines,
     sources.boards.onDidChange(showBoardName),
   );
   return { taskTree, taskModal, chunkNavigator };

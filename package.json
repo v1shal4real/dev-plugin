@@ -118,6 +118,11 @@
           "maximum": 20,
           "scope": "window",
           "markdownDescription": "How many tasks go to the AI in one request when mapping. Smaller batches cost a little more but fail less often on very long tasks; a batch that is too big is split in two automatically."
+        },
+        "taskMapper.editor.showMappedLines": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Mark the lines that tasks on the active board will change: a coloured bar beside the line numbers, a light background and a mark in the scroll bar, with a different colour for each task in the same file. Hover the lines to see which task. Done tasks are not marked."
         }
       }
     },

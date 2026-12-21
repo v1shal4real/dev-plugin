@@ -79,6 +79,15 @@ export function isGitContextEnabled(): boolean {
   );
 }
 
+/** Whether to mark mapped lines in the editor (`taskMapper.editor.showMappedLines`, default on). */
+export function isShowMappedLinesEnabled(): boolean {
+  return (
+    vscode.workspace
+      .getConfiguration(CONFIG_SECTION)
+      .get<unknown>(SETTING_KEYS.editorShowMappedLines) !== false
+  );
+}
+
 /**
  * Which AI service and model to use (`taskMapper.llm.*`), exactly as set.
  * Nothing is chosen until the user picks it, so every field may be missing.
