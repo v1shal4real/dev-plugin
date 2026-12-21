@@ -5,7 +5,7 @@ import { uriForIndexedPath } from '../mapper';
 import type { Target, Task } from '../models';
 import type { BoardStore, MappingStore, TaskStore } from '../store';
 import type { ChunkNavigator, OpenTargetArgs } from '../views';
-import { describeChunk, fitChunk } from '../views';
+import { describeChunk, describeLines, fitChunk } from '../views';
 import { showQuickPick } from './quickPick';
 import type { PickOne } from './quickPick';
 
@@ -139,12 +139,10 @@ async function chooseTarget(
   for (const task of tasks.list(board.id)) {
     const targets = mappings.get(board.id, task.id)?.targets ?? [];
     targets.forEach((target, targetIndex) => {
-      const lines =
-        target.chunks.length > 0 ? target.chunks.map(describeChunk).join(', ') : 'Whole file';
       items.push({
         args: { boardId: board.id, taskId: task.id, targetIndex },
         label: describePlace(target),
-        description: lines,
+        description: describeLines(target),
         detail: `${task.id} · ${task.title}`,
       });
     });

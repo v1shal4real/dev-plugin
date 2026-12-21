@@ -17,12 +17,21 @@ export type { OpenTargetArgs, RunCommand, TaskModalSources } from './taskModal';
 export { describeChunk, escapeHtml, parseModalMessage, renderTaskModal } from './taskModalHtml';
 export type { AllowedMessages, TaskModalMessage, TaskModalModel } from './taskModalHtml';
 export {
+  TARGET_CONTEXT,
   TASK_CONTEXT_PREFIX,
   TaskTreeProvider,
+  describeLines,
+  describeTargetLines,
   groupByStatus,
   statusIcon,
 } from './taskTreeProvider';
-export type { StatusNode, TaskNode, TaskTreeNode, TaskTreeSources } from './taskTreeProvider';
+export type {
+  StatusNode,
+  TargetNode,
+  TaskNode,
+  TaskTreeNode,
+  TaskTreeSources,
+} from './taskTreeProvider';
 
 export interface Views {
   taskTree: TaskTreeProvider;

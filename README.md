@@ -78,7 +78,7 @@ Tasks live on work boards, saved per workspace so they survive reloads. One boar
 
 The **Tasks** view in the Task Mapper sidebar shows the active board, with its name beside the view title. Tasks are grouped under status headers (Not Mapped, Mapped, Done and so on) in workflow order, each with its task count; statuses with no tasks are left out. Each task shows its title, a status icon and label, and its row in the source file. Hover a task for its ID, expected outcome and number of acceptance criteria.
 
-Click a task to open it (see [Task modal](#task-modal)). Newly imported tasks are all **Not Mapped**. The wand button at the top of the view runs **Map Tasks to Code**, and right-clicking a task maps just that task. Hover a task that needs review or failed to see why. The view updates as soon as you import, switch boards or a task changes. With no board, or an empty one, it shows an **Import Tasks** button.
+Click a task to open it (see [Task modal](#task-modal)). Newly imported tasks are all **Not Mapped**. The wand button at the top of the view runs **Map Tasks to Code**, and right-clicking a task maps just that task. Hover a task that needs review or failed to see why. A mapped task has an arrow: open it to see the files the task will change, one entry per place, best match first, each with its function and lines (e.g. `handleLogin · L12–40`, or "Whole file"). Hover an entry for how sure the AI is and why; click it to open the code there (see [Going to the code](#going-to-the-code)). The view updates as soon as you import, switch boards, a task changes or it is mapped again. With no board, or an empty one, it shows an **Import Tasks** button.
 
 ## Task modal
 
@@ -106,7 +106,7 @@ Mapping never sets To Do, so a mapped task can start straight away; a task can't
 
 ## Going to the code
 
-**Open** in a task's tab, or **Task Mapper: Open Target** from the Command Palette (it lists every mapped place on the board), opens the file and goes to the place the task will change:
+Click a file under a mapped task in the sidebar, **Open** in a task's tab, or **Task Mapper: Open Target** from the Command Palette (it lists every mapped place on the board), opens the file and goes to the place the task will change:
 
 - The first chunk of lines is highlighted, the cursor goes to its first line and it is scrolled to the middle of the screen. Nothing is selected, so typing can't replace the code.
 - The status bar shows where you are, e.g. **1 of 3**, with up and down arrows when a place has more than one chunk. **Next** after the last chunk goes back to the first. Keyboard: `Ctrl+Alt+↓` / `Ctrl+Alt+↑` on Mac, `Alt+Page Down` / `Alt+Page Up` elsewhere, only while a chunk is highlighted (change them in Keyboard Shortcuts: search "Task Mapper").
