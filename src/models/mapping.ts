@@ -32,6 +32,12 @@ export interface Target {
   pinned?: boolean;
   /** Present when the AI fixed this target on re-check. */
   correction?: Correction;
+  /**
+   * Set by drift detection when the place can't be found any more, e.g.
+   * "handleLogin is no longer in src/auth/login.ts". The chunks keep the
+   * lines it last had. Cleared if it turns up again.
+   */
+  missing?: string;
 }
 
 /** A place that will use a new function or file. */

@@ -113,11 +113,11 @@ Click a file under a mapped task in the sidebar, **Open** in a task's tab, or **
 - Hover **1 of 3** to see the task and the lines; click it to stop highlighting. Switching to another file hides it, and coming back shows it again. Closing the file or opening another place ends it.
 - A place that is the whole file opens at the top.
 - If the file has unsaved changes, it opens as it is in the editor.
-- **If the code has changed since mapping:** lines past the end of the file are moved to the nearest lines and a warning offers **Map Again**; a file that was moved or deleted gives a "Target no longer exists" warning with **Map Again**, never an error. Following a function that moved within its file comes with line drift detection (DEV-36).
+- **If the code has changed since mapping:** lines past the end of the file are moved to the nearest lines and a warning offers **Map Again**; a file that was moved or deleted gives a "Target no longer exists" warning with **Map Again**, never an error. **Re-index Workspace** also follows mapped functions that moved (see [Keeping up with code changes](#keeping-up-with-code-changes)).
 
 ### Mapped lines in the editor
 
-In any open file, the lines that tasks on the active board will change are marked: a coloured bar beside the line numbers, a light background in the same colour, and a mark in the scroll bar so you can find them in a long file. Each task in a file has its own colour, in board order (six colours, then they repeat). Hover the lines to see the task, the function, how sure the AI is and why. Done tasks and whole-file places are not marked, and lines past the end of the file are left out. The marks update when you map a task again, change its status or switch boards. Turn them off with `taskMapper.editor.showMappedLines`. The lines are the ones saved at mapping time; they move with your typing, but go back to the saved lines on the next redraw (for example after switching files) until DEV-36 follows moved code.
+In any open file, the lines that tasks on the active board will change are marked: a coloured bar beside the line numbers, a light background in the same colour, and a mark in the scroll bar so you can find them in a long file. Each task in a file has its own colour, in board order (six colours, then they repeat). Hover the lines to see the task, the function, how sure the AI is and why. Done tasks and whole-file places are not marked, and lines past the end of the file are left out. The marks update when you map a task again, change its status or switch boards. Turn them off with `taskMapper.editor.showMappedLines`. The lines are the ones saved at mapping time; they move with your typing, but go back to the saved lines on the next redraw (for example after switching files) until **Re-index Workspace** follows the moved code.
 
 ## Indexing
 
@@ -141,6 +141,16 @@ Left out of the index:
 - Paths in the `taskMapper.index.exclude` setting.
 
 Indexing stops at `taskMapper.index.maxFiles` and warns you; add excludes rather than raising the limit for a very large repo.
+
+### Keeping up with code changes
+
+After **Re-index Workspace**, every mapped place on every board whose file changed is checked against the new index:
+
+- **The function moved** (lines added or removed above it, or it grew or shrank): the place takes the function's new lines. A few lines picked inside a function move with it and stay inside it. The sidebar, the task tab and the editor marks show the new lines.
+- **The function is gone** (renamed or deleted), or **the file is gone**: the place keeps its old lines and is marked as not found, and the task gets a note saying what is missing (shown when you hover it). A **Mapped** or **Needs Review** task becomes **Stale**, so **Map Tasks to Code** picks it up again. A task that is To Do, In Development, In Review or Done keeps its status, since renaming code is often part of the work; it just gets the note.
+- If the function comes back (for example you undo the rename), the place is found again on the next re-index. The task stays Stale until it is mapped again.
+- Places that are just lines in a file with no function are left as they are. Files that couldn't be read this time, or that seem gone because indexing was cancelled or hit `taskMapper.index.maxFiles`, are not taken as deleted.
+- What changed is written to the Task Mapper Output panel. Re-indexing on save comes with the file watcher (DEV-35).
 
 ## Mapping
 
