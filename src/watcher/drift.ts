@@ -1,4 +1,5 @@
 import type { Chunk, CodeIndex, CodeSymbol, IndexedFile, Target, TaskStatus } from '../models';
+import { getLogger } from '../logger';
 import type { BoardStore, MappingStore, TaskStore } from '../store';
 
 /** What happened to a target after its file changed. */
@@ -185,4 +186,16 @@ export function describeDrift(result: DriftResult): string {
     parts.push(stale > 0 ? `${tasks} (${stale} now Stale)` : tasks);
   }
   return parts.length > 0 ? `${parts.join('; ')}.` : '';
+}
+
+/** Runs `checkDrift` and logs what moved and which tasks lost a place. */
+export async function followMappedPlaces(...args: Parameters<typeof checkDrift>): Promise<void> {
+  const drift = await checkDrift(...args);
+  const summary = describeDrift(drift);
+  if (summary) {
+    getLogger().info(`Mapped places: ${summary}`);
+  }
+  for (const { taskId, why, becameStale } of drift.lost) {
+    getLogger().warn(`Task ${taskId}: ${why}${becameStale ? ' Now Stale.' : ''}`);
+  }
 }

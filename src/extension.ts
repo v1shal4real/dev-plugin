@@ -6,6 +6,7 @@ import { createLogger, getLogger } from './logger';
 import { getRole, onDidChangeRole } from './settings';
 import { BoardStore, MappingStore, TaskStore } from './store';
 import { registerViews } from './views';
+import { CodeWatcher } from './watcher';
 
 /**
  * Entry point. Runs once VS Code has finished starting up (see
@@ -47,6 +48,8 @@ export function activate(context: vscode.ExtensionContext): void {
     taskModal,
     chunkNavigator,
   });
+  // Keeps the index and mapped lines up to date as files are saved, renamed or deleted.
+  context.subscriptions.push(new CodeWatcher({ boards, tasks, mappings, symbols, indexCache }));
   context.subscriptions.push(onDidChangeRole((role) => log.info(`Role changed to ${role}.`)));
 
   log.info(`Task Mapper v${version} activated (VS Code ${vscode.version}). Role: ${getRole()}.`);

@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { describeWalk, walkWorkspace } from '../../indexer';
+import { describeWalk, walkPaths, walkWorkspace } from '../../indexer';
 import type { IndexSettings } from '../../settings';
 
 const SETTINGS: IndexSettings = { maxFiles: 5000, maxFileSizeBytes: 1024, exclude: ['docs/'] };
@@ -153,5 +153,43 @@ suite('File walker', () => {
       }),
       'Found 1 file to index. Skipped 9: 6 in .gitignore, 2 excluded, 1 secret file.',
     );
+  });
+});
+
+suite('File walker: just some files', () => {
+  test('checks each file as the full walk would', async () => {
+    const root = sampleRepo();
+    const uri = (file: string) => vscode.Uri.file(path.join(root, file));
+    const result = await walkPaths([folder(root)], SETTINGS, [
+      uri('src/app.ts'),
+      uri('packages/a/keep.log'),
+      uri('debug.log'),
+      uri('generated/client.ts'),
+      uri('.env'),
+      uri('big.txt'),
+      uri('docs/guide.md'),
+      uri('node_modules/lib/index.js'),
+      uri('src/deleted.ts'),
+      vscode.Uri.file(path.join(os.tmpdir(), 'outside.ts')),
+    ]);
+
+    assert.deepStrictEqual(
+      result.files.map((f) => f.path),
+      ['src/app.ts', 'packages/a/keep.log'],
+    );
+    // Files in left-out folders (generated/, docs/, node_modules/) are dropped without a word.
+    assert.deepStrictEqual(result.skipped, ['debug.log', '.env', 'big.txt']);
+    assert.deepStrictEqual(result.gone, ['src/deleted.ts']);
+    assert.strictEqual(result.needsFullWalk, false);
+  });
+
+  test('a changed folder or ignore file needs a full walk', async () => {
+    const root = sampleRepo();
+    for (const file of ['src', '.gitignore', '.git/info/exclude']) {
+      const result = await walkPaths([folder(root)], SETTINGS, [
+        vscode.Uri.file(path.join(root, file)),
+      ]);
+      assert.strictEqual(result.needsFullWalk, true, file);
+    }
   });
 });

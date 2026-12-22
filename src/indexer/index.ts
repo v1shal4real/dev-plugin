@@ -3,8 +3,8 @@
  *
  * Walks the workspace, honours .gitignore and size limits, extracts symbols with tree-sitter and caches the CodeIndex.
  */
-export { countLines, describeWalk, hashContent, walkWorkspace } from './fileWalker';
-export type { WalkResult, WalkedFile } from './fileWalker';
+export { countLines, describeWalk, hashContent, walkPaths, walkWorkspace } from './fileWalker';
+export type { PathsResult, WalkResult, WalkedFile } from './fileWalker';
 export { fileExclusion, folderExclusion, isSecretFile, looksBinary } from './excludes';
 export type { SkipReason } from './excludes';
 export {
@@ -31,5 +31,5 @@ export {
 } from './gitContext';
 export type { GitContext, GitContextOptions } from './gitContext';
 export { INDEX_FILE_NAME, INDEX_FORMAT, IndexCache } from './indexCache';
-export { buildIndex, describeCacheUse } from './buildIndex';
-export type { BuildIndexOptions, BuildIndexResult } from './buildIndex';
+export { buildIndex, describeCacheUse, updateIndex } from './buildIndex';
+export type { BuildIndexOptions, BuildIndexResult, UpdateIndexResult } from './buildIndex';

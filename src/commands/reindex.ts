@@ -9,7 +9,7 @@ import {
 import type { BuildIndexResult, IndexCache, SymbolExtractor } from '../indexer';
 import { getLogger } from '../logger';
 import { getIndexSettings, isGitContextEnabled } from '../settings';
-import { checkDrift, describeDrift } from '../watcher';
+import { followMappedPlaces } from '../watcher';
 import type { DriftServices } from '../watcher';
 
 export const NO_FOLDER_TO_INDEX = 'Open a folder first: Task Mapper indexes the open workspace.';
@@ -26,25 +26,18 @@ export interface ReindexServices extends DriftServices {
  * files changed (spec: UC5). Moved functions get their new lines; a task whose
  * function or file is gone is noted and, if Mapped or Needs Review, becomes Stale.
  */
-export async function reindexWorkspace(
-  services: ReindexServices,
-): Promise<ReindexResult | undefined> {
-  const result = await reindex(services.symbols, services.indexCache);
-  if (!result?.changed) {
+export function reindexWorkspace(services: ReindexServices): Promise<ReindexResult | undefined> {
+  // Queued with the file watcher, so both never follow places from the same old index.
+  return services.indexCache.exclusive(async () => {
+    const result = await reindex(services.symbols, services.indexCache);
+    if (result?.changed) {
+      await followMappedPlaces(services, result.previous, result.index, {
+        unreadable: new Set(result.symbols.failed.map((file) => file.path)),
+        canTellGone: result.index.complete && !result.walk.truncated,
+      });
+    }
     return result;
-  }
-  const drift = await checkDrift(services, result.previous, result.index, {
-    unreadable: new Set(result.symbols.failed.map((file) => file.path)),
-    canTellGone: result.index.complete && !result.walk.truncated,
   });
-  const summary = describeDrift(drift);
-  if (summary) {
-    getLogger().info(`Mapped places: ${summary}`);
-  }
-  for (const { taskId, why, becameStale } of drift.lost) {
-    getLogger().warn(`Task ${taskId}: ${why}${becameStale ? ' Now Stale.' : ''}`);
-  }
-  return result;
 }
 
 /**
