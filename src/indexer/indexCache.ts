@@ -50,6 +50,7 @@ function isCodeIndex(value: unknown): value is CodeIndex {
  */
 export class IndexCache {
   private loaded: Promise<CodeIndex | undefined> | undefined;
+  private queue: Promise<unknown> = Promise.resolve();
 
   /**
    * @param dir the folder to keep the cache in; undefined (no workspace storage,
@@ -92,6 +93,16 @@ export class IndexCache {
     const temp = vscode.Uri.joinPath(this.dir, `${INDEX_FILE_NAME}.tmp`);
     await vscode.workspace.fs.writeFile(temp, new TextEncoder().encode(JSON.stringify(stored)));
     await vscode.workspace.fs.rename(temp, file, { overwrite: true });
+  }
+
+  /**
+   * Runs `work` after any work queued before it has finished, so a re-index and
+   * the file watcher never build on the same old index at once.
+   */
+  exclusive<T>(work: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(work, work);
+    this.queue = run.catch(() => undefined);
+    return run;
   }
 
   /** Forgets the cached index, on disk too. */

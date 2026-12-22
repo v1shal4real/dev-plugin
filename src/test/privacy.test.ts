@@ -256,7 +256,10 @@ async function newWorkspace() {
     tasks,
     mappings: new MappingStore(storage),
     symbols: {} as SymbolExtractor,
-    indexCache: { load: () => Promise.resolve(INDEX) } as unknown as IndexCache,
+    indexCache: {
+      load: () => Promise.resolve(INDEX),
+      exclusive: (work: () => Promise<unknown>) => work(),
+    } as unknown as IndexCache,
     apiKeys: keys,
     llm,
     codeSharing: new CodeSharingConsent(storage),

@@ -144,13 +144,15 @@ Indexing stops at `taskMapper.index.maxFiles` and warns you; add excludes rather
 
 ### Keeping up with code changes
 
-After **Re-index Workspace**, every mapped place on every board whose file changed is checked against the new index:
+Once the workspace has been indexed, Task Mapper watches it: when you save, create, rename or delete a file (in VS Code, or outside it, for example by switching git branches), it waits until nothing has changed for 2 seconds, then re-reads only those files into the index. If a folder or a `.gitignore` changed, it re-indexes the whole workspace instead, quietly in the background. Before the first **Re-index Workspace** (or first mapping) it does nothing. While **Map Tasks to Code** runs, changes wait and are applied when it finishes, so the new mappings move with them too.
+
+After each of these updates, and after **Re-index Workspace**, every mapped place on every board whose file changed is checked against the new index:
 
 - **The function moved** (lines added or removed above it, or it grew or shrank): the place takes the function's new lines. A few lines picked inside a function move with it and stay inside it. The sidebar, the task tab and the editor marks show the new lines.
 - **The function is gone** (renamed or deleted), or **the file is gone**: the place keeps its old lines and is marked as not found, and the task gets a note saying what is missing (shown when you hover it). A **Mapped** or **Needs Review** task becomes **Stale**, so **Map Tasks to Code** picks it up again. A task that is To Do, In Development, In Review or Done keeps its status, since renaming code is often part of the work; it just gets the note.
 - If the function comes back (for example you undo the rename), the place is found again on the next re-index. The task stays Stale until it is mapped again.
 - Places that are just lines in a file with no function are left as they are. Files that couldn't be read this time, or that seem gone because indexing was cancelled or hit `taskMapper.index.maxFiles`, are not taken as deleted.
-- What changed is written to the Task Mapper Output panel. Re-indexing on save comes with the file watcher (DEV-35).
+- What changed is written to the Task Mapper Output panel (no pop-ups). Recent commit messages are refreshed only by a full **Re-index Workspace**.
 
 ## Mapping
 

@@ -77,10 +77,20 @@ export interface MapTasksCommandOptions {
  * active board that was never mapped, failed or went stale. Results are saved
  * batch by batch, so a failure or cancel keeps what was already done.
  */
-export async function mapTasks(
+export function mapTasks(
   services: MapTasksServices,
   target?: MapTarget,
   options: MapTasksCommandOptions = {},
+): Promise<MapTasksResult | undefined> {
+  // Holds off the file watcher until the run is saved, so code edited meanwhile is
+  // followed from the index this run mapped against (spec: UC5).
+  return services.indexCache.exclusive(() => runMapTasks(services, target, options));
+}
+
+async function runMapTasks(
+  services: MapTasksServices,
+  target: MapTarget | undefined,
+  options: MapTasksCommandOptions,
 ): Promise<MapTasksResult | undefined> {
   const ui = { ...VSCODE_UI, ...options.ui };
   const log = getLogger();

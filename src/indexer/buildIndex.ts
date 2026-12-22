@@ -1,7 +1,7 @@
 import type * as vscode from 'vscode';
 import type { CodeIndex, IndexedFile } from '../models';
 import type { IndexSettings } from '../settings';
-import { walkWorkspace } from './fileWalker';
+import { walkPaths, walkWorkspace } from './fileWalker';
 import type { WalkResult } from './fileWalker';
 import { attachGitContext, readGitContext } from './gitContext';
 import type { GitContext } from './gitContext';
@@ -102,6 +102,81 @@ export async function buildIndex(
     } catch (error) {
       result.saveError = error instanceof Error ? error.message : String(error);
     }
+  }
+  return result;
+}
+
+export interface UpdateIndexResult {
+  index: CodeIndex;
+  previous: CodeIndex;
+  /** True if the index changed (so `index.version` went up). */
+  changed: boolean;
+  /** Files that exist but couldn't be read or are left out now, so they don't look deleted. */
+  unreadable: string[];
+  /** Why the index could not be written to disk, if it couldn't. */
+  saveError?: string;
+}
+
+/**
+ * Re-reads only these files into the cached index (spec: UC5, incremental
+ * re-index): changed files get new symbols, new ones are added, deleted files and
+ * folders are dropped. Resolves undefined when there is no cached index yet, or
+ * when only a full `buildIndex` can tell what to index (a folder or an ignore file
+ * changed). Recent commits are kept from the last full index.
+ */
+export async function updateIndex(
+  folders: readonly vscode.WorkspaceFolder[],
+  extractor: SymbolExtractor,
+  cache: IndexCache,
+  uris: readonly vscode.Uri[],
+  options: Pick<BuildIndexOptions, 'settings' | 'providerTimeoutMs'>,
+): Promise<UpdateIndexResult | undefined> {
+  const previous = await cache.load();
+  if (!previous) {
+    return undefined;
+  }
+  const walked = await walkPaths(folders, options.settings, uris);
+  if (walked.needsFullWalk) {
+    return undefined;
+  }
+  const previousFiles = new Map(previous.files.map((file) => [file.path, file]));
+  const symbols = await extractSymbols(walked.files, extractor, {
+    previous: previousFiles,
+    providerTimeoutMs: options.providerTimeoutMs,
+  });
+  const unreadable = [...walked.skipped, ...symbols.failed.map((file) => file.path)];
+  const dropped = [...walked.gone, ...unreadable];
+  const isDropped = (path: string) => dropped.some((d) => path === d || path.startsWith(`${d}/`));
+
+  const read = new Map(symbols.files.map((file) => [file.path, file]));
+  const files = previous.files
+    .filter((file) => !isDropped(file.path))
+    .map((file) => {
+      const now = read.get(file.path);
+      if (!now) {
+        return file;
+      }
+      read.delete(file.path);
+      return file.recentCommits ? { ...now, recentCommits: file.recentCommits } : now;
+    });
+  // shortcut: new files past maxFiles are left out until the next full Re-index Workspace.
+  files.push(...[...read.values()].slice(0, Math.max(0, options.settings.maxFiles - files.length)));
+
+  const changed = !sameJson(previous.files, files);
+  if (!changed) {
+    return { index: previous, previous, changed, unreadable };
+  }
+  const index: CodeIndex = {
+    ...previous,
+    version: previous.version + 1,
+    builtAt: new Date().toISOString(),
+    files,
+  };
+  const result: UpdateIndexResult = { index, previous, changed, unreadable };
+  try {
+    await cache.save(index);
+  } catch (error) {
+    result.saveError = error instanceof Error ? error.message : String(error);
   }
   return result;
 }
